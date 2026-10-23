@@ -50,7 +50,7 @@ Do not port-forward the receiver. Pairing keys are protected at rest on Android,
 
 ## Build and contribute
 
-Start with [development and packaging](docs/development.md), [testing](docs/testing.md) and [repository instructions](AGENTS.md). The Android helper uses the committed Gradle wrapper and normally runs lint/tests. The Windows publisher builds modern/classic packages but does not run tests or supply a native Opus DLL automatically; use its documented `-OpusDllPath` input for a complete local package.
+Start with [repository instructions](AGENTS.md), [operations and recovery](OPERATIONS.md), [development and packaging](docs/development.md), and [testing](docs/testing.md). Claude has a thin [repository adapter](CLAUDE.md) for the shared rules. The Android helper uses the committed Gradle wrapper and normally runs lint/tests. The Windows publisher builds modern/classic packages but does not run tests or supply a native Opus DLL automatically; use its documented `-OpusDllPath` input for a complete local package.
 
 ```powershell
 python tools/verify_docs.py

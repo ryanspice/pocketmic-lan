@@ -2,6 +2,7 @@
 
 - [Project overview, downloads and first connection](../README.md)
 - [Product intent](../INTENT.md) and [repository working instructions](../AGENTS.md)
+- [Repository operations, command discovery and recovery](../OPERATIONS.md), with the [Claude adapter](../CLAUDE.md)
 - [Builds, packaging and developer setup](development.md)
 - [Verification commands and physical acceptance](testing.md)
 - [Wire and control protocol](protocol.md)
