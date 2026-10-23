@@ -22,7 +22,7 @@ Make a phone useful as a microphone for a desktop application over a trusted pri
 - Build success, a simulator run and protocol fixtures do not establish physical microphone routing or sustained audio quality.
 - Unsigned/debug packages and CI previews are not store distribution or notarized releases.
 - Linux, an Android consumer role, USB transport, new capture backends and additional DSP remain future work subject to the roadmap and explicit scope decisions.
-- No automatic updater, analytics or telemetry project is authorized by this intent document.
+- No automatic updater or runtime telemetry collection is authorized by this intent document. The owner-requested [Analytics setup and launch plan](docs/plans/launch-outreach.md) separates account/property setup from a future collection implementation and updated privacy disclosures.
 
 ## Change control
 

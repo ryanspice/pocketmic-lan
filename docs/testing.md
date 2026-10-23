@@ -29,6 +29,14 @@ Record candidate commit, app/build versions, artifact hashes, sender/receiver mo
 
 Protocol tampering/replay rejection belongs to deterministic fixtures unless a dedicated physical test procedure is explicitly approved. Do not improvise packet injection into an ordinary user session.
 
+## Windows startup acceptance
+
+The startup unit tests cover default/round-trip settings, bounded delay/network waiting, cancellation, quoted registration and exact-copy ownership using an isolated registry test key, and background versus visible duplicate activation. They do not enable actual logon startup.
+
+For each interface and the packaged launcher, verify sign-in with automatic listening on/off, zero/nonzero delay, a LAN without internet, late/no network, manual Start and Start/Stop during the wait, AutoListen off during the wait, Exit and close-to-tray. Confirm `--startup` duplicates do not show/restart an existing modern or classic receiver, while `--show` still restores it. Confirm startup is opt-in, registration can be removed, OS-disabled startup stays disabled, and an installed copy cannot take over a portable copy's registration.
+
+Test saved playback and monitor devices missing at initial enumeration, appearing during the delay, missing throughout, and changing indices. Confirm unavailable names remain saved and no fallback output starts. Repeat with two copies, paths with spaces/Unicode, denied registry access and a moved/deleted registered copy. Retain actual sign-in/focus, visual/Mica/accessibility and physical audio results as separate evidence.
+
 ## Release evidence
 
 Freeze the candidate, then record commands/results, CI URLs, exact artifacts/digests, signing state, installation evidence and remaining physical gates. A UI source review, passing build, successful install, owner visual acceptance and measured latency are different claims. A failed or empty optional model review is not an approval. Never transfer evidence from an older binary solely because the product name or version string matches.

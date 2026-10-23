@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -42,6 +43,14 @@ public sealed class MainWindow : Window
     private readonly ToggleSwitch _monitor = new() { Header = "Also listen through speakers" };
     private readonly ToggleSwitch _advancedToggle = new() { Header = "Advanced settings" };
     private readonly CheckBox _autoListen = new() { Content = "Start listening automatically" };
+    private readonly CheckBox _launchAtSignIn = new() { Content = "Launch PocketMic when I sign in to Windows" };
+    private readonly NumberBox _startupDelay = new() { Header = "Sign-in start delay (seconds)", Minimum = 0, Maximum = ReceiverStartup.MaximumDelaySeconds, SmallChange = 5, SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline };
+    private readonly CheckBox _waitForNetwork = new() { Content = "Wait up to 60 seconds for a network at sign-in" };
+    private readonly CheckBox _startMinimized = new() { Content = "Open in the tray (Start-menu launches still show the window)" };
+    private readonly TextBlock _startupRegistrationStatus = Text("", caption: true);
+    private readonly WindowsStartupRegistration _startupRegistration = WindowsStartupRegistration.ForCurrentProcess();
+    private readonly CancellationTokenSource _startupCancellation = new();
+    private bool _reflectingStartup;
     private readonly TextBox _port = new() { Header = "UDP audio port", MaxLength = 5 };
     private readonly PasswordBox _key = new() { Header = "Pairing key", PasswordRevealMode = PasswordRevealMode.Peek };
     private readonly TextBox _addresses = new() { Header = "PC addresses", IsReadOnly = true, AcceptsReturn = true, MaxHeight = 120 };
@@ -77,7 +86,7 @@ public sealed class MainWindow : Window
 
     private sealed record Device(int Number, string Name)
     {
-        public override string ToString() => Name;
+        public override string ToString() => Number == -2 ? $"{Name} (unavailable)" : Name;
     }
 
     private static readonly string[] CableNames = { "CABLE Input", "VoiceMeeter Input", "VoiceMeeter Aux Input", "Virtual Cable", "PocketMic" };
@@ -104,6 +113,7 @@ public sealed class MainWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
+            _startupCancellation.Cancel();
             _tray.Visible = false;
             _tray.Dispose();
             _icon?.Dispose();
@@ -151,7 +161,13 @@ public sealed class MainWindow : Window
         var qr = new Button { Content = "Pair phone with QR" };
         qr.Click += async (_, _) => await ShowQrAsync();
         actions.Children.Add(_start); actions.Children.Add(qr);
-        body.Children.Add(actions); body.Children.Add(_advancedToggle);
+        body.Children.Add(actions);
+        var startup = new StackPanel { Spacing = 10 };
+        startup.Children.Add(new TextBlock { Text = "Windows startup", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] });
+        startup.Children.Add(_launchAtSignIn); startup.Children.Add(_startupRegistrationStatus); startup.Children.Add(_autoListen);
+        startup.Children.Add(_startupDelay); startup.Children.Add(_waitForNetwork); startup.Children.Add(_startMinimized);
+        startup.Children.Add(Text("Sign-in launches stay in the tray. Automatic listening makes this PC available to the phone; start the microphone on the phone. A network address does not prove a phone connection.", caption: true));
+        body.Children.Add(Card(startup)); body.Children.Add(_advancedToggle);
         var pairing = new StackPanel { Spacing = 12 };
         pairing.Children.Add(_addresses);
         var copy = new Button { Content = "Copy first PC address" };
@@ -166,7 +182,7 @@ public sealed class MainWindow : Window
             catch (Exception error) when (error is ExternalException or InvalidOperationException)
             { Notice("Could not copy address", "The clipboard is busy. Try again, or copy the address from the list."); }
         };
-        pairing.Children.Add(copy); pairing.Children.Add(_port); pairing.Children.Add(_key); pairing.Children.Add(_autoListen);
+        pairing.Children.Add(copy); pairing.Children.Add(_port); pairing.Children.Add(_key);
         _advanced.Children.Add(Card(pairing));
         var processing = new StackPanel { Spacing = 12 };
         processing.Children.Add(_automaticBuffer); processing.Children.Add(_buffer); processing.Children.Add(_effectiveBuffer);
@@ -188,7 +204,7 @@ public sealed class MainWindow : Window
         Grid.SetRow(scroll, 1); _root.Children.Add(scroll);
         // Root, ScrollViewer and body have no opaque brush: the system Mica canvas shows through.
         Content = _root;
-        _start.Click += async (_, _) => await ToggleAsync();
+        _start.Click += async (_, _) => { _startupCancellation.Cancel(); await ToggleAsync(); };
         _route.Click += (_, _) => ChangeRoute();
         _output.SelectionChanged += (_, _) => { if (!_loading) { DescribeRoute(); SaveSettings(); } };
         _monitor.Toggled += (_, _) => ChangeMonitor();
@@ -199,7 +215,14 @@ public sealed class MainWindow : Window
             if (!_loading) SaveSettings();
         };
         _autoListen.Checked += (_, _) => { if (!_loading) SaveSettings(); };
-        _autoListen.Unchecked += (_, _) => { if (!_loading) SaveSettings(); };
+        _autoListen.Unchecked += (_, _) => { if (!_loading) { _startupCancellation.Cancel(); SaveSettings(); } };
+        _launchAtSignIn.Checked += (_, _) => ChangeStartupRegistration();
+        _launchAtSignIn.Unchecked += (_, _) => ChangeStartupRegistration();
+        _startupDelay.ValueChanged += (_, _) => { if (!_loading) SaveSettings(); };
+        _waitForNetwork.Checked += (_, _) => { if (!_loading) SaveSettings(); };
+        _waitForNetwork.Unchecked += (_, _) => { if (!_loading) SaveSettings(); };
+        _startMinimized.Checked += (_, _) => { if (!_loading) SaveSettings(); };
+        _startMinimized.Unchecked += (_, _) => { if (!_loading) SaveSettings(); };
         _automaticBuffer.Checked += (_, _) => ConfigureBuffer();
         _automaticBuffer.Unchecked += (_, _) => ConfigureBuffer();
         _buffer.ValueChanged += (_, _) => ConfigureBuffer();
@@ -212,6 +235,10 @@ public sealed class MainWindow : Window
         if (_settings.EnsurePairingKey()) _settings.Save();
         _port.Text = _settings.Port.ToString(CultureInfo.InvariantCulture); _key.Password = _settings.PairingKey;
         _autoListen.IsChecked = _settings.AutoListen; _advancedToggle.IsOn = _settings.AdvancedMode;
+        _startupDelay.Value = Math.Clamp(_settings.StartupDelaySeconds, 0, ReceiverStartup.MaximumDelaySeconds);
+        _waitForNetwork.IsChecked = _settings.WaitForNetworkOnStartup;
+        _startMinimized.IsChecked = _settings.StartMinimized;
+        RefreshStartupRegistration();
         _advanced.Visibility = _settings.AdvancedMode ? Visibility.Visible : Visibility.Collapsed;
         _automaticBuffer.IsChecked = _settings.AutomaticBuffering;
         _buffer.Value = Math.Clamp(_settings.PrebufferMilliseconds, 40, 300);
@@ -222,12 +249,51 @@ public sealed class MainWindow : Window
         _addresses.Text = string.Join(Environment.NewLine, Addresses().Select(address => address.ToString()));
     }
 
-    internal async void Start(bool show)
+    private void RefreshStartupRegistration()
+    {
+        _reflectingStartup = true;
+        try
+        {
+            var state = _startupRegistration.Read();
+            _launchAtSignIn.IsChecked = state == StartupRegistrationState.ThisCopy;
+            _startupRegistrationStatus.Text = state == StartupRegistrationState.OtherCopy
+                ? "Another PocketMic copy owns Windows startup. Change it from that copy or Windows Startup apps."
+                : state == StartupRegistrationState.ThisCopy
+                    ? "Registered for this Windows user. Windows Startup apps can also disable it. Keep this app in its current folder."
+                    : "Off. Enabling this registers only this copy for your Windows user.";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        { _launchAtSignIn.IsEnabled = false; _startupRegistrationStatus.Text = "Windows startup settings are unavailable."; }
+        finally { _reflectingStartup = false; }
+    }
+
+    private void ChangeStartupRegistration()
+    {
+        if (_loading || _reflectingStartup) return;
+        try { _startupRegistration.SetEnabled(_launchAtSignIn.IsChecked == true); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException or InvalidOperationException)
+        { Notice("Windows startup unchanged", error.Message, InfoBarSeverity.Warning); }
+        RefreshStartupRegistration();
+    }
+
+    internal async void Start(bool show, bool startup)
     {
         _showRequested |= show;
-        PresentWindow();
-        if (_settings.AutoListen) await ToggleAsync();
-        if (!_showRequested && !_exiting && _settings.StartMinimized && (!_settings.AutoListen || _engine.IsRunning)) _appWindow.Hide();
+        if (!_showRequested && startup) _appWindow.Hide(); else PresentWindow();
+        try
+        {
+            if (_settings.AutoListen)
+            {
+                var ready = await new ReceiverStartup().WaitAsync(startup && !show, _settings.StartupDelaySeconds,
+                    _settings.WaitForNetworkOnStartup, message => _status.Text = message, _startupCancellation.Token);
+                if (!ready) { ShowReceiver(); return; }
+                if (_closed || _exiting || !_settings.AutoListen || _engine.IsRunning) return;
+                await ToggleAsync();
+                if (!_engine.IsRunning) { ShowReceiver(); return; }
+            }
+            if (!_showRequested && !_exiting && (startup || _settings.StartMinimized) && (!_settings.AutoListen || _engine.IsRunning)) _appWindow.Hide();
+        }
+        catch (OperationCanceledException) { if (!_closed && !_exiting && !_engine.IsRunning) _status.Text = "Stopped"; }
     }
 
     internal void ShowReceiver()
@@ -264,6 +330,7 @@ public sealed class MainWindow : Window
     {
         if (_exiting || _closed) return;
         _exiting = true; _start.IsEnabled = false;
+        _startupCancellation.Cancel();
         try
         {
             await StopAsync();
@@ -279,8 +346,10 @@ public sealed class MainWindow : Window
         { _exiting = false; ShowReceiver(); Notice("Could not exit cleanly", error.Message, InfoBarSeverity.Error); _start.IsEnabled = true; }
     }
 
-    private void PopulateDevices()
+    private void PopulateDevices(bool preserveSelection = false)
     {
+        var outputName = preserveSelection ? (_output.SelectedItem as Device)?.Name ?? _settings.OutputDevice : _settings.OutputDevice;
+        var monitorName = preserveSelection ? (_monitorOutput.SelectedItem as Device)?.Name ?? _settings.MonitorDevice : _settings.MonitorDevice;
         var devices = new List<Device> { new(-1, "Windows default output") };
         try
         {
@@ -289,11 +358,21 @@ public sealed class MainWindow : Window
                 catch (NAudio.MmException) { }
         }
         catch (NAudio.MmException) { }
-        _output.ItemsSource = devices; _monitorOutput.ItemsSource = devices.ToList();
-        _output.SelectedItem = devices.FirstOrDefault(device => device.Name == _settings.OutputDevice)
-            ?? devices.FirstOrDefault(device => CableNames.Any(hint => device.Name.Contains(hint, StringComparison.OrdinalIgnoreCase))) ?? devices[0];
-        _monitorOutput.SelectedItem = devices.FirstOrDefault(device => device.Name == _settings.MonitorDevice)
-            ?? devices.FirstOrDefault(device => device.Number >= 0 && !CableNames.Any(hint => device.Name.Contains(hint, StringComparison.OrdinalIgnoreCase))) ?? devices[0];
+        // Preserve a temporarily missing saved endpoint instead of saving or playing through
+        // a fallback during sign-in. It can appear by the time the delayed start runs.
+        var monitors = devices.ToList();
+        var output = devices.FirstOrDefault(device => device.Name == outputName);
+        if (output is null && !string.IsNullOrEmpty(outputName)) { output = new Device(-2, outputName); devices.Add(output); }
+        var monitor = monitors.FirstOrDefault(device => device.Name == monitorName);
+        if (monitor is null && !string.IsNullOrEmpty(monitorName)) { monitor = new Device(-2, monitorName); monitors.Add(monitor); }
+        var loading = _loading; _loading = true;
+        try
+        {
+            _output.ItemsSource = devices; _monitorOutput.ItemsSource = monitors;
+            _output.SelectedItem = output ?? devices.FirstOrDefault(device => CableNames.Any(hint => device.Name.Contains(hint, StringComparison.OrdinalIgnoreCase))) ?? devices[0];
+            _monitorOutput.SelectedItem = monitor ?? monitors.FirstOrDefault(device => device.Number >= 0 && !CableNames.Any(hint => device.Name.Contains(hint, StringComparison.OrdinalIgnoreCase))) ?? monitors[0];
+        }
+        finally { _loading = loading; }
     }
 
     private void ChangeMonitor()
@@ -352,6 +431,10 @@ public sealed class MainWindow : Window
         if (_key.Password.Length >= 8) _settings.PairingKey = _key.Password;
         _settings.OutputDevice = (_output.SelectedItem as Device)?.Name ?? "";
         _settings.MonitorEnabled = _monitor.IsOn; _settings.AutoListen = _autoListen.IsChecked == true;
+        _settings.StartupDelaySeconds = double.IsFinite(_startupDelay.Value)
+            ? (int)Math.Clamp(_startupDelay.Value, 0, ReceiverStartup.MaximumDelaySeconds) : 10;
+        _settings.WaitForNetworkOnStartup = _waitForNetwork.IsChecked == true;
+        _settings.StartMinimized = _startMinimized.IsChecked == true;
         _settings.AdvancedMode = _advancedToggle.IsOn; _settings.AutomaticBuffering = _automaticBuffer.IsChecked == true;
         _settings.PrebufferMilliseconds = (int)_buffer.Value; _settings.VoiceEnhance = _voice.IsOn;
         _settings.VoiceStrength = (int)_strength.Value; _settings.MinimizeToTray = true; _settings.Save();
@@ -364,6 +447,11 @@ public sealed class MainWindow : Window
         try
         {
             if (_engine.IsRunning) { await StopAsync(); return; }
+            PopulateDevices(preserveSelection: true);
+            DescribeRoute();
+            _addresses.Text = string.Join(Environment.NewLine, Addresses().Select(address => address.ToString()));
+            if ((_output.SelectedItem as Device)?.Number == -2 || (_monitor.IsOn && (_monitorOutput.SelectedItem as Device)?.Number == -2))
+            { Notice("Saved audio device unavailable", "Connect the saved output/monitor, or choose another device before starting. Your saved choice has been kept."); return; }
             if (!int.TryParse(_port.Text, out var port) || port is < ControlProtocol.MinAudioPort or > ControlProtocol.MaxAudioPort)
             { Notice("Invalid audio port", "Choose an audio port from 1 to 65534."); return; }
             if (_key.Password.Length < 8)
@@ -467,6 +555,11 @@ public sealed class MainWindow : Window
             _route.Content = "Restore previous Windows microphone"; _route.IsEnabled = true;
             _routeDescription.Text = "PocketMic owns a reversible Windows microphone assignment. Restore it before routing another cable."; return;
         }
+        if ((_output.SelectedItem as Device)?.Number == -2)
+        {
+            _route.IsEnabled = false; _route.Content = "Use PocketMic as Windows microphone";
+            _routeDescription.Text = "The saved playback output is unavailable. Connect it or choose another output."; return;
+        }
         var name = (_output.SelectedItem as Device) is { Number: >= 0 } device ? device.Name : DefaultDeviceSwitcher.DefaultRenderFriendlyName();
         var endpoint = name is null ? null : DefaultDeviceSwitcher.ResolveCaptureForRenderName(name).Endpoint;
         _route.IsEnabled = endpoint is not null; _route.Content = "Use PocketMic as Windows microphone";
@@ -483,6 +576,7 @@ public sealed class MainWindow : Window
             DescribeRoute(); return;
         }
         var selected = _output.SelectedItem as Device;
+        if (selected?.Number == -2) { DescribeRoute(); return; }
         var name = selected is { Number: >= 0 } ? selected.Name : DefaultDeviceSwitcher.DefaultRenderFriendlyName();
         var endpoint = name is null ? null : DefaultDeviceSwitcher.ResolveCaptureForRenderName(name).Endpoint;
         if (endpoint is null) { DescribeRoute(); return; }

@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 namespace PocketMicReceiver;
 
 /// <summary>
-/// Small settings file kept beside the executable. Auto-listen exists so the receiver answers
+/// Small settings file kept under %APPDATA%. Auto-listen exists so the receiver answers
 /// discovery probes the moment it opens — without it the phone cannot find the PC until
 /// somebody clicks Start here, which defeats the point of auto-connect.
 /// </summary>
@@ -17,6 +17,12 @@ public sealed class ReceiverSettings
     public string OutputDevice { get; set; } = string.Empty;
 
     public bool AutoListen { get; set; } = true;
+
+    /// <summary>Delay automatic listening after a Windows sign-in launch only, in seconds.</summary>
+    public int StartupDelaySeconds { get; set; } = 10;
+
+    /// <summary>Wait up to one minute for an IPv4 network after a sign-in launch.</summary>
+    public bool WaitForNetworkOnStartup { get; set; } = true;
 
     public bool MinimizeToTray { get; set; } = true;
 
