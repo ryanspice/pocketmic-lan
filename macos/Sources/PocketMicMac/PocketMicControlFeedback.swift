@@ -106,3 +106,103 @@ struct PocketMicFeedbackRoute: Equatable {
         return NWConnection(to: remote, using: parameters)
     }
 }
+
+/// Owns cancellation and rebind recovery for the real feedback connection. Preparing a route
+/// and sending are driven only by accepted audio; connection callbacks never emit statistics.
+@MainActor
+final class PocketMicFeedbackTransport {
+    private let queue: DispatchQueue
+    private var connection: NWConnection?
+    private var connectionRoute: PocketMicFeedbackRoute?
+    private var desiredRoute: PocketMicFeedbackRoute?
+    private var cancelling = false
+    private var nextAttemptAt: TimeInterval = 0
+    private var onError: ((NWError) -> Void)?
+    private(set) var isReady = false
+    private(set) var sendInFlight = false
+
+    init(queue: DispatchQueue) { self.queue = queue }
+
+    func prepare(route: PocketMicFeedbackRoute, at now: TimeInterval,
+                 onError: @escaping (NWError) -> Void) {
+        desiredRoute = route
+        self.onError = onError
+        if let connection {
+            if connectionRoute != route { cancel(connection) }
+            return
+        }
+        guard now >= nextAttemptAt else { return }
+        let candidate = route.makeConnection()
+        connection = candidate
+        connectionRoute = route
+        cancelling = false
+        isReady = false
+        sendInFlight = false
+        nextAttemptAt = now + 0.5
+        candidate.stateUpdateHandler = { [weak self, weak candidate] state in
+            Task { @MainActor in
+                guard let self, let candidate, self.connection === candidate else { return }
+                if case .cancelled = state {
+                    self.connection = nil
+                    self.connectionRoute = nil
+                    self.isReady = false
+                    self.sendInFlight = false
+                    self.cancelling = false
+                    return
+                }
+                guard !self.cancelling, self.desiredRoute == self.connectionRoute else { return }
+                switch state {
+                case .ready:
+                    self.isReady = true
+                case .waiting(let error), .failed(let error):
+                    // In particular, EADDRINUSE after cancel/rebind can remain waiting
+                    // indefinitely. Retire that connection and retry after cancellation.
+                    self.nextAttemptAt = ProcessInfo.processInfo.systemUptime + 0.5
+                    self.onError?(error)
+                    self.cancel(candidate)
+                default:
+                    self.isReady = false
+                }
+            }
+        }
+        candidate.start(queue: queue)
+    }
+
+    @discardableResult
+    func send(_ frame: Data) -> Bool {
+        guard isReady, !sendInFlight, !cancelling,
+              desiredRoute == connectionRoute, let connection else { return false }
+        sendInFlight = true
+        connection.send(content: frame, completion: .contentProcessed { [weak self, weak connection] error in
+            Task { @MainActor in
+                guard let self, let connection, self.connection === connection,
+                      !self.cancelling, self.desiredRoute == self.connectionRoute else { return }
+                self.sendInFlight = false
+                if let error {
+                    self.nextAttemptAt = ProcessInfo.processInfo.systemUptime + 0.5
+                    self.onError?(error)
+                    self.cancel(connection)
+                }
+            }
+        })
+        return true
+    }
+
+    func stop() {
+        desiredRoute = nil
+        onError = nil
+        isReady = false
+        sendInFlight = false
+        if let connection { cancel(connection) }
+    }
+
+    private func cancel(_ connection: NWConnection) {
+        guard !cancelling else { return }
+        cancelling = true
+        isReady = false
+        sendInFlight = false
+        // Keep ownership until .cancelled. Starting a replacement while the previous socket
+        // is still closing caused an indefinitely waiting EADDRINUSE connection in native CI.
+        connection.cancel()
+    }
+}

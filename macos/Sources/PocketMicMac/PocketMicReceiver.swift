@@ -24,11 +24,7 @@ final class PocketMicReceiver: ObservableObject {
     private var key: SymmetricKey?
     private var controlKey: SymmetricKey?
     private var reception = PocketMicReceptionState()
-    private var feedbackConnection: NWConnection?
-    private var feedbackRoute: PocketMicFeedbackRoute?
-    private var feedbackReady = false
-    private var feedbackInFlight = false
-    private var nextFeedbackAttemptAt: TimeInterval = 0
+    private lazy var feedbackTransport = PocketMicFeedbackTransport(queue: queue)
     private var runID: UUID?
     private var audioPort: UInt16 = 49_500
     private var didReportUnsupportedCodec = false
@@ -106,12 +102,7 @@ final class PocketMicReceiver: ObservableObject {
         connections.removeAll()
         virtualMicConnection?.cancel()
         virtualMicConnection = nil
-        feedbackConnection?.cancel()
-        feedbackConnection = nil
-        feedbackRoute = nil
-        feedbackReady = false
-        feedbackInFlight = false
-        nextFeedbackAttemptAt = 0
+        feedbackTransport.stop()
         key = nil
         controlKey = nil
         reception = PocketMicReceptionState()
@@ -173,53 +164,17 @@ final class PocketMicReceiver: ObservableObject {
             errorMessage = String(localized: "Delivery feedback requires a private-LAN IPv4 sender and receiver address.")
             return
         }
-        if feedbackRoute != route || feedbackConnection == nil {
-            // A persistent bind/route failure must not create a socket for every 10 ms frame.
-            guard feedbackRoute != route || now >= nextFeedbackAttemptAt else { return }
-            feedbackConnection?.cancel()
-            let feedback = route.makeConnection()
-            feedbackRoute = route
-            feedbackConnection = feedback
-            feedbackReady = false
-            feedbackInFlight = false
-            nextFeedbackAttemptAt = now + 0.5
-            feedback.stateUpdateHandler = { [weak self, weak feedback] state in
-                Task { @MainActor in
-                    guard let self, let feedback, self.runID == run,
-                          self.feedbackConnection === feedback else { return }
-                    switch state {
-                    case .ready:
-                        self.feedbackReady = true
-                    case .failed(let error):
-                        self.feedbackReady = false
-                        feedback.cancel()
-                        self.feedbackConnection = nil
-                        self.errorMessage = String(localized: "Delivery feedback unavailable:") + " \(error.localizedDescription)"
-                    default:
-                        self.feedbackReady = false
-                    }
-                }
-            }
-            feedback.start(queue: queue)
+        feedbackTransport.prepare(route: route, at: now) { [weak self] error in
+            guard let self, self.runID == run else { return }
+            self.errorMessage = String(localized: "Delivery feedback unavailable:") + " \(error.localizedDescription)"
         }
         // Never queue STATS while the path is preparing/waiting: a delayed stale reply would
         // otherwise look like fresh delivery after the sender or audio path had stopped.
         guard reception.feedbackIsDue(at: now,
-            transportReady: feedbackReady, sendInFlight: feedbackInFlight),
-              let feedback = feedbackConnection else { return }
+            transportReady: feedbackTransport.isReady, sendInFlight: feedbackTransport.sendInFlight) else { return }
         let frame = PocketMicControlFeedback.statsFrame(using: controlKey, packets: reception.packets,
             lost: reception.lost, late: reception.late, rejected: reception.rejected)
-        feedbackInFlight = true
-        feedback.send(content: frame, completion: .contentProcessed { [weak self, weak feedback] error in
-            Task { @MainActor in
-                guard let self, let feedback, self.runID == run,
-                      self.feedbackConnection === feedback else { return }
-                self.feedbackInFlight = false
-                if let error {
-                    self.errorMessage = String(localized: "Delivery feedback unavailable:") + " \(error.localizedDescription)"
-                }
-            }
-        })
+        feedbackTransport.send(frame)
     }
 
     private func reportUnsupportedOpusOnce() {
