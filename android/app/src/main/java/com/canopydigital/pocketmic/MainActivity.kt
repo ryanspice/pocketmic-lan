@@ -68,6 +68,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -625,21 +627,11 @@ private fun StatusCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .size(9.dp)
-                            .background(statusColor, CircleShape),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(label, color = statusColor, fontWeight = FontWeight.Bold)
-                }
-                if (snapshot.packetsSent > 0) {
-                    Text("${snapshot.packetsSent}", color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                }
+                Box(Modifier.size(9.dp).background(statusColor, CircleShape))
+                Text(label, color = statusColor, fontWeight = FontWeight.Bold)
             }
 
             snapshot.activeCodec?.let { activeCodec ->
@@ -665,6 +657,27 @@ private fun StatusCard(
                         .height(10.dp)
                         .background(Accent, RoundedCornerShape(6.dp)),
                 )
+            }
+
+            if (snapshot.packetsSent > 0) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.diagnostics_packets_sent),
+                        modifier = Modifier.weight(1f),
+                        color = TextMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        snapshot.packetsSent.toString(),
+                        fontFamily = FontFamily.Monospace,
+                        color = TextPrimary,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
 
             stats?.let {
@@ -740,7 +753,6 @@ private fun rememberVpnActive(): Boolean {
     }
     return active
 }
-
 @Composable
 private fun ConnectionCard(
     autoConnect: Boolean,
@@ -1162,7 +1174,7 @@ private fun InfoSheet(onDismiss: () -> Unit) {
     }
 }
 
-private fun startService(context: Context, config: MicConfig, peerName: String = "") {
+internal fun startService(context: Context, config: MicConfig, peerName: String = "") {
     val intent = Intent(context, MicStreamingService::class.java)
         .setAction(MicStreamingService.ACTION_START)
         .putExtra(MicStreamingService.EXTRA_HOST, config.host)

@@ -1,5 +1,10 @@
 # Changelog
 
+## Android Shade control candidate — 2026-10-23
+
+- Add a signature-protected visible start/stop entry for Metro Shade, using saved receiver configuration and existing microphone permission. Repeated start retains the active session; missing setup opens PocketMic.
+- Preserve default0.1.7/code10700 release identity; opt-in `-PshadeControlCandidate=true` builds the Android-only0.1.8/code10800 candidate. See docs/plans/shade-control-android.md for evidence and physical gates.
+
 ## [0.1.7] - 2026-10-15
 
 ### Added

@@ -43,4 +43,5 @@
       <ResolvedFileToPublish Include="$(TargetDir)$(AssemblyName).pri" RelativePath="$(AssemblyName).pri" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     </ItemGroup>
   </Target>
+  <Import Project="../scripts/PocketMicPreview.props" />
 </Project>

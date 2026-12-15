@@ -5,13 +5,79 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+        <ResourceDictionary>
+          <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Default">
+              <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#65CEFF" />
+              <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#65CEFF" Opacity="0.85" />
+              <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#65CEFF" Opacity="0.7" />
+              <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#13232D" />
+              <SolidColorBrush x:Key="ReceiverSurface" Color="#10FFFFFF" />
+              <SolidColorBrush x:Key="ReceiverStroke" Color="#12FFFFFF" />
+              <SolidColorBrush x:Key="ReceiverDetail" Color="#B9C0CA" />
+              <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentFillColorDefaultBrush" />
+              <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+              <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+              <StaticResource x:Key="SliderTrackValueFill" ResourceKey="AccentFillColorDefaultBrush" />
+              <StaticResource x:Key="SliderTrackValueFillPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+              <StaticResource x:Key="SliderTrackValueFillPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+              <StaticResource x:Key="SliderThumbBackground" ResourceKey="AccentFillColorDefaultBrush" />
+              <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+              <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+              <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+              <StaticResource x:Key="AccentButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
+              <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+              <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Light">
+              <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#0067C0" />
+              <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#005EAF" />
+              <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#00549D" />
+              <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="White" />
+              <SolidColorBrush x:Key="ReceiverSurface" Color="#99FFFFFF" />
+              <SolidColorBrush x:Key="ReceiverStroke" Color="#69FFFFFF" />
+              <SolidColorBrush x:Key="ReceiverDetail" Color="#545B64" />
+              <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentFillColorDefaultBrush" />
+              <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+              <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+              <StaticResource x:Key="SliderTrackValueFill" ResourceKey="AccentFillColorDefaultBrush" />
+              <StaticResource x:Key="SliderTrackValueFillPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+              <StaticResource x:Key="SliderTrackValueFillPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+              <StaticResource x:Key="SliderThumbBackground" ResourceKey="AccentFillColorDefaultBrush" />
+              <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+              <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+              <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="TextOnAccentFillColorPrimaryBrush" />
+              <StaticResource x:Key="AccentButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
+              <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+              <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="HighContrast">
+              <SolidColorBrush x:Key="ReceiverSurface" Color="{ThemeResource SystemColorWindowColor}" />
+              <SolidColorBrush x:Key="ReceiverStroke" Color="{ThemeResource SystemColorWindowTextColor}" />
+              <SolidColorBrush x:Key="ReceiverDetail" Color="{ThemeResource SystemColorWindowTextColor}" />
+            </ResourceDictionary>
+          </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
       </ResourceDictionary.MergedDictionaries>
+      <Style x:Key="ReceiverCaption" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+        <Setter Property="Foreground" Value="{ThemeResource ReceiverDetail}" />
+      </Style>
+      <Style x:Key="MicBadge" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="10" />
+      </Style>
+      <Style x:Key="MicGlyph" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+      </Style>
       <Style x:Key="ReceiverCardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="Background" Value="{ThemeResource ReceiverSurface}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ReceiverStroke}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="16" />
+        <Setter Property="Padding" Value="12" />
       </Style>
       <Style x:Key="ReceiverChartLineStyle" TargetType="Polyline">
         <Setter Property="Stroke" Value="{ThemeResource TextFillColorPrimaryBrush}" />

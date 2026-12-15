@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup Condition="'$(PocketMicPreview)' == 'true'">
+    <Version>0.2.0</Version>
+    <InformationalVersion>0.2.0-local-preview</InformationalVersion>
+    <DefineConstants>$(DefineConstants);POCKETMIC_PREVIEW</DefineConstants>
+  </PropertyGroup>
+</Project>

@@ -16,7 +16,11 @@ public sealed class ReceiverSettings
 
     public string OutputDevice { get; set; } = string.Empty;
 
+#if POCKETMIC_PREVIEW
+    public bool AutoListen { get; set; }
+#else
     public bool AutoListen { get; set; } = true;
+#endif
 
     public bool MinimizeToTray { get; set; } = true;
 
@@ -86,16 +90,37 @@ public sealed class ReceiverSettings
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "PocketMic");
             Directory.CreateDirectory(directory);
+#if POCKETMIC_PREVIEW
+            return Path.Combine(directory, "receiver-preview.json");
+#else
             return Path.Combine(directory, "receiver.json");
+#endif
         }
     }
+
+#if POCKETMIC_PREVIEW
+    private static ReceiverSettings InitialSettings()
+    {
+        // The installed receiver may own the port. Never start a second listener on first run.
+        var initial = new ReceiverSettings();
+        var stable = Path.Combine(Path.GetDirectoryName(SettingsPath)!, "receiver.json");
+        if (File.Exists(stable))
+            initial = JsonSerializer.Deserialize<ReceiverSettings>(File.ReadAllText(stable)) ?? initial;
+        initial.AutoListen = initial.StartMinimized = initial.SilentTakeover = false;
+        return initial;
+    }
+#endif
 
     public static ReceiverSettings Load()
     {
         try
         {
             var path = SettingsPath;
+#if POCKETMIC_PREVIEW
+            if (!File.Exists(path)) return InitialSettings();
+#else
             if (!File.Exists(path)) return new ReceiverSettings();
+#endif
             var json = File.ReadAllText(path);
             return JsonSerializer.Deserialize<ReceiverSettings>(json) ?? new ReceiverSettings();
         }

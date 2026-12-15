@@ -4,7 +4,7 @@ Status: current implementation guide based on 0.1.7. Detailed reproduction histo
 
 ## Modern canvas and compatibility
 
-The root launcher in `windows-receiver/` selects `windows-receiver-winui/` on Windows 11 22H2 and newer. The modern window uses `MicaBackdrop`, transparent root/scrolling/page containers, native Fluent controls and system theme-resource card brushes. Preserve that full-canvas design rather than replacing the content with a flat dark background. Mica itself is an opaque wallpaper-influenced material; Windows controls its active/inactive, accessibility, transparency and power fallbacks.
+The root launcher in `windows-receiver/` selects `windows-receiver-winui/` on Windows 11 22H2 and newer. The modern window uses `MicaBackdrop`, transparent root/scrolling/page containers, native Fluent controls and translucent theme-aware cards with system colors in high contrast. Both the full receiver and the quick panel use Mica with translucent card fills. In normal themes the compositor suppresses the thin window border while retaining the native frame. High contrast restores system borders. For captures use the DWM extended frame bounds because the window rectangle can include invisible resize margins. Preserve that full-canvas design rather than replacing the content with a flat dark background. Mica itself is an opaque wallpaper-influenced material; Windows controls its active/inactive, accessibility, transparency and power fallbacks.
 
 Older Windows uses the classic WinForms interface. `PocketMicReceiver.exe --classic --show` selects it explicitly. An early modern startup failure opens the compatibility interface with a notice. Both front ends use the shared engine, settings and activation endpoint. The classic interface intentionally has an opaque readable control area and a bounded native Mica gutter; do not restore the full-client glass experiment that erased GDI text.
 
@@ -16,6 +16,7 @@ The Windows package includes the Android-derived multi-size icon for executable,
 
 ## Activation, tray and settings
 
+- In the modern receiver, single-click the tray icon for receiver, speaker monitoring and voice enhancement controls. Escape or clicking away dismisses the panel. Pair phone opens the QR dialog in the full receiver. Double-click or choose Show PocketMic to open the full window. The panel shares the existing controls and engine. Single-click waits for the Windows double-click interval. You can choose another monitor output even when monitoring is off or a device failed to open.
 - Keep the tray icon present while the window is visible or hidden. X hides; tray Exit stops audio and restores only microphone assignments still owned by PocketMic.
 - A subsequent launch sends SHOW over the current-user/session activation channel and restores the existing receiver. Preserve the named mutex, current-user-only pipe, exact-process foreground grant and resilient listener after a disconnected client.
 - Installer EXIT is distinct from SHOW and must validate the installed executable path. Preserve bounded teardown and the previous installation/settings; do not close unrelated development copies.

@@ -33,3 +33,4 @@ release/
 
 # Task-local scratch work; existing worktrees and release receipts stay preserved.
 workspaces/
+/.ai/

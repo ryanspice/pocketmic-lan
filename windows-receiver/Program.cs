@@ -207,7 +207,11 @@ internal sealed class MainForm : MicaForm
 
     public MainForm()
     {
+#if POCKETMIC_PREVIEW
+        Text = PreviewDictation.Title;
+#else
         Text = "PocketMic Receiver";
+#endif
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
         MinimumSize = new Size(860, 540);
         StartPosition = FormStartPosition.CenterScreen;
@@ -942,6 +946,14 @@ internal sealed class MainForm : MicaForm
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Show PocketMic", null, (_, _) => RestoreFromTray());
+#if POCKETMIC_PREVIEW
+        _trayIcon.Text = PreviewDictation.Title;
+        menu.Items.Add("Open dictation", null, (_, _) =>
+        {
+            if (!PreviewDictation.TryOpen(modern: false))
+                MessageBox.Show(this, "Restore the dictation folder from the local preview package.", "Dictation unavailable");
+        });
+#endif
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => RequestExit());
         _trayIcon.ContextMenuStrip = menu;

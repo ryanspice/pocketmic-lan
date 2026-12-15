@@ -20,6 +20,11 @@ public sealed record ReceiverActivationResult(ReceiverActivationStatus Status, R
 /// </summary>
 public sealed class ReceiverActivation : IDisposable
 {
+#if POCKETMIC_PREVIEW
+    private const string ReceiverId = "PocketMicReceiver.LocalPreview";
+#else
+    private const string ReceiverId = "PocketMicReceiver";
+#endif
     private static readonly byte[] ShowCommand = "SHOW"u8.ToArray();
     private static readonly byte[] ExitCommand = "EXIT"u8.ToArray();
     private static readonly byte[] Acknowledgement = "OK"u8.ToArray();
@@ -53,7 +58,7 @@ public sealed class ReceiverActivation : IDisposable
     /// </summary>
     public static async Task<ReceiverActivationResult> StartOrActivateAsync(Action showWindow,
         TimeSpan? timeout = null, CancellationToken cancellationToken = default,
-        string applicationId = "PocketMicReceiver", Action? requestExit = null)
+        string applicationId = ReceiverId, Action? requestExit = null)
     {
         ArgumentNullException.ThrowIfNull(showWindow);
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
@@ -95,7 +100,7 @@ public sealed class ReceiverActivation : IDisposable
 
     /// <summary>Ask an existing host to exit gracefully for an update; never starts a receiver.</summary>
     public static async Task<bool> RequestExitAsync(CancellationToken cancellationToken = default,
-        string applicationId = "PocketMicReceiver", string? installationDirectory = null)
+        string applicationId = ReceiverId, string? installationDirectory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
         return await SendCommandAsync(Names(applicationId).Pipe, ExitCommand, cancellationToken,

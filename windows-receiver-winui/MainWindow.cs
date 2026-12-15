@@ -29,7 +29,7 @@ using Path = System.IO.Path;
 namespace PocketMicReceiver.WinUI;
 
 /// <summary>WinUI presentation only; audio, protocol and reversible routing remain in Core.</summary>
-public sealed class MainWindow : Window
+public sealed partial class MainWindow : Window
 {
     private readonly PocketMicEngine _engine = new();
     private readonly ReceiverSettings _settings = ReceiverSettings.Load();
@@ -52,12 +52,13 @@ public sealed class MainWindow : Window
     private readonly Slider _strength = new() { Header = "Desktop strength", Minimum = 0, Maximum = 100, StepFrequency = 1 };
     private readonly TextBlock _voiceDetails = Text("", caption: true);
     private readonly Button _start = new() { Content = "Start receiver", HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly Button _route = new() { Content = "Use PocketMic as Windows microphone" };
+    private readonly Button _route = new();
+    private readonly TextBlock _routeLabel = new() { TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
     private readonly TextBlock _routeDescription = Text("", caption: true);
     private readonly TextBlock _status = Text("Stopped");
-    private readonly TextBlock _source = Text("Phone: waiting…", caption: true);
+    private readonly TextBlock _source = Text("Start the receiver to listen for your phone.", caption: true);
     private readonly TextBlock _stats = Text("No packets received yet", caption: true);
-    private readonly TextBlock _link = Text("Link: waiting…", caption: true);
+    private readonly TextBlock _link = Text("Link: inactive", caption: true);
     private readonly TextBlock _analyticsSummary = Text("Start a session to collect diagnostics.", caption: true);
     private readonly InfoBar _notice = new() { IsClosable = true, IsOpen = false };
     private readonly List<WindowStats> _history = new();
@@ -82,15 +83,74 @@ public sealed class MainWindow : Window
 
     private static readonly string[] CableNames = { "CABLE Input", "VoiceMeeter Input", "VoiceMeeter Aux Input", "Virtual Cable", "PocketMic" };
 
+    // Keep the native frame for resizing, corners and shadow. Only suppress its
+    // one-pixel color in normal themes. Windows retains control of Mica fallbacks.
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref uint value, int size);
+
+    private void ApplyFrame(Window window)
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
+        const int DwmwaBorderColor = 34;
+        const uint DefaultColor = 0xffffffff, NoColor = 0xfffffffe;
+        uint color = Forms.SystemInformation.HighContrast ? DefaultColor : NoColor;
+        // Unsupported composition environments retain their default frame.
+        _ = DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(window),
+            DwmwaBorderColor, ref color, sizeof(uint));
+    }
+
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue _ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+
+    private void ContrastChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs args)
+    {
+        if (args.Category is not (Microsoft.Win32.UserPreferenceCategory.Accessibility or Microsoft.Win32.UserPreferenceCategory.General or Microsoft.Win32.UserPreferenceCategory.VisualStyle)) return;
+        _ui.TryEnqueue(() =>
+        {
+            if (_closed) return;
+            ApplyFrame(this);
+            UpdateCaptionButtons();
+            if (_quick is not null) ApplyFrame(_quick);
+        });
+    }
+
+    private void UpdateCaptionButtons()
+    {
+        if (_closed || !AppWindowTitleBar.IsCustomizationSupported()) return;
+        var bar = _appWindow.TitleBar;
+        bool useSystem = Forms.SystemInformation.HighContrast;
+        bool dark = _root.ActualTheme == ElementTheme.Dark;
+        var ink = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        bar.ButtonForegroundColor = useSystem ? null : ink;
+        bar.ButtonInactiveForegroundColor = useSystem ? null :
+            Windows.UI.Color.FromArgb(160, ink.R, ink.G, ink.B);
+        bar.ButtonHoverForegroundColor = useSystem ? null : ink;
+        bar.ButtonPressedForegroundColor = useSystem ? null : ink;
+        bar.ButtonHoverBackgroundColor = useSystem ? null :
+            Windows.UI.Color.FromArgb(24, ink.R, ink.G, ink.B);
+        bar.ButtonPressedBackgroundColor = useSystem ? null :
+            Windows.UI.Color.FromArgb(40, ink.R, ink.G, ink.B);
+    }
+
     public MainWindow()
     {
+#if POCKETMIC_PREVIEW
+        Title = PreviewDictation.Title;
+#else
         Title = "PocketMic Receiver";
+#endif
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         _appWindow = AppWindow.GetFromWindowId(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(_hwnd));
-        _appWindow.Resize(new SizeInt32(820, 700));
+        var area = Forms.Screen.FromHandle(_hwnd).WorkingArea;
+        double scale = GetDpiForWindow(_hwnd) / 96d;
+        _appWindow.Resize(new SizeInt32(Math.Min(area.Width, (int)(620 * scale)),
+            Math.Min(area.Height, (int)(740 * scale))));
         BuildContent();
+        _root.ActualThemeChanged += (_, _) => UpdateCaptionButtons();
+        _root.Loaded += (_, _) => UpdateCaptionButtons();
+        ApplyFrame(this);
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += ContrastChanged;
         PopulateDevices();
         RestoreSettings();
         SubscribeToEngine();
@@ -104,7 +164,10 @@ public sealed class MainWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= ContrastChanged;
+            DismissQuickPanel();
             _tray.Visible = false;
+            _quick?.Close();
             _tray.Dispose();
             _icon?.Dispose();
         };
@@ -116,7 +179,7 @@ public sealed class MainWindow : Window
     private static TextBlock Text(string text, bool caption = false) => new()
     {
         Text = text, TextWrapping = TextWrapping.Wrap,
-        Style = (Style)Application.Current.Resources[caption ? "CaptionTextBlockStyle" : "BodyTextBlockStyle"],
+        Style = (Style)Application.Current.Resources[caption ? "ReceiverCaption" : "BodyTextBlockStyle"],
     };
 
     private static Border Card(UIElement child) => new()
@@ -129,29 +192,41 @@ public sealed class MainWindow : Window
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _root.RowDefinitions.Add(new RowDefinition());
         var titleBar = new Grid { Height = 40, Padding = new Thickness(24, 0, 140, 0) };
+#if POCKETMIC_PREVIEW
+        titleBar.Children.Add(new TextBlock { Text = Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+#else
         titleBar.Children.Add(new TextBlock { Text = "PocketMic", VerticalAlignment = VerticalAlignment.Center });
+#endif
         _root.Children.Add(titleBar);
         SetTitleBar(titleBar);
-        var body = new StackPanel { Spacing = 16, MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Stretch };
-        body.Children.Add(new TextBlock { Text = "Your phone. Your microphone.", Style = (Style)Application.Current.Resources["TitleTextBlockStyle"], TextWrapping = TextWrapping.Wrap });
-        body.Children.Add(Text("Encrypted microphone audio over your local network. PocketMic 0.1.7", caption: true));
+        var body = new StackPanel { Spacing = 12, MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Stretch };
+        body.Children.Add(Identity(_status, _source));
         body.Children.Add(_notice);
-        var status = new StackPanel { Spacing = 6 };
-        _status.Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"];
-        status.Children.Add(_status); status.Children.Add(_source); status.Children.Add(_stats); status.Children.Add(_link);
-        body.Children.Add(Card(status));
-        var outputs = new StackPanel { Spacing = 12 };
-        outputs.Children.Add(_output); outputs.Children.Add(_routeDescription); outputs.Children.Add(_route);
-        outputs.Children.Add(_monitor); outputs.Children.Add(_monitorOutput);
-        body.Children.Add(Card(outputs));
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        actions.SizeChanged += (_, args) => actions.Orientation = args.NewSize.Width < 420
-            ? Orientation.Vertical : Orientation.Horizontal;
         _start.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
-        var qr = new Button { Content = "Pair phone with QR" };
+        _start.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var qr = Command("Pair phone", "\uED14");
+        ToolTipService.SetToolTip(qr, "Show pairing QR code");
         qr.Click += async (_, _) => await ShowQrAsync();
-        actions.Children.Add(_start); actions.Children.Add(qr);
-        body.Children.Add(actions); body.Children.Add(_advancedToggle);
+        body.Children.Add(ActionPair(_start, qr, equalWidths: true));
+#if POCKETMIC_PREVIEW
+        body.Children.Add(DictationButton());
+#endif
+        var outputs = new StackPanel { Spacing = 10 };
+        outputs.Children.Add(_output); outputs.Children.Add(_routeDescription);
+        _route.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _route.Content = _routeLabel;
+        outputs.Children.Add(_route);
+        body.Children.Add(Card(outputs));
+        var monitor = new StackPanel { Spacing = 8 };
+        _monitor.Header = null;
+        monitor.Children.Add(SwitchRow("\uE767", "Listen through speakers", _monitor));
+        monitor.Children.Add(_monitorOutput);
+        body.Children.Add(Card(monitor));
+        var connection = new StackPanel { Spacing = 5 };
+        connection.Children.Add(_link); connection.Children.Add(_stats);
+        body.Children.Add(Card(connection));
+        _advancedToggle.Header = null;
+        body.Children.Add(SwitchRow("\uE713", "Advanced settings", _advancedToggle));
         var pairing = new StackPanel { Spacing = 12 };
         pairing.Children.Add(_addresses);
         var copy = new Button { Content = "Copy first PC address" };
@@ -183,16 +258,24 @@ public sealed class MainWindow : Window
         diagnostics.Children.Add(export); _advanced.Children.Add(Card(diagnostics));
         body.Children.Add(_advanced);
         body.Children.Add(Text("For Discord, Teams, OBS or games: choose CABLE Input here and CABLE Output as that app’s microphone. Choose speakers for a quick test.", caption: true));
-        var scroll = new ScrollViewer { Content = body, Padding = new Thickness(24, 12, 24, 24),
+        var scroll = new ScrollViewer { Content = body, Padding = new Thickness(18, 8, 18, 18),
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(scroll, 1); _root.Children.Add(scroll);
         // Root, ScrollViewer and body have no opaque brush: the system Mica canvas shows through.
         Content = _root;
         _start.Click += async (_, _) => await ToggleAsync();
         _route.Click += (_, _) => ChangeRoute();
-        _output.SelectionChanged += (_, _) => { if (!_loading) { DescribeRoute(); SaveSettings(); } };
+        _output.SelectionChanged += (_, _) =>
+        {
+            ToolTipService.SetToolTip(_output, _output.SelectedItem?.ToString());
+            if (!_loading) { DescribeRoute(); SaveSettings(); }
+        };
         _monitor.Toggled += (_, _) => ChangeMonitor();
-        _monitorOutput.SelectionChanged += (_, _) => ChangeMonitorDevice();
+        _monitorOutput.SelectionChanged += (_, _) =>
+        {
+            ToolTipService.SetToolTip(_monitorOutput, _monitorOutput.SelectedItem?.ToString());
+            ChangeMonitorDevice();
+        };
         _advancedToggle.Toggled += (_, _) =>
         {
             _advanced.Visibility = _advancedToggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
@@ -216,7 +299,7 @@ public sealed class MainWindow : Window
         _automaticBuffer.IsChecked = _settings.AutomaticBuffering;
         _buffer.Value = Math.Clamp(_settings.PrebufferMilliseconds, 40, 300);
         _voice.IsOn = _settings.VoiceEnhance; _strength.Value = Math.Clamp(_settings.VoiceStrength, 0, 100);
-        _monitor.IsOn = _settings.MonitorEnabled; _monitorOutput.IsEnabled = _monitor.IsOn;
+        _monitor.IsOn = _settings.MonitorEnabled;
         _engine.VoiceEnabled = _settings.VoiceEnhance; _engine.VoiceStrength = (float)_strength.Value / 100;
         UpdateVoiceText(); _strength.IsEnabled = _voice.IsOn;
         _addresses.Text = string.Join(Environment.NewLine, Addresses().Select(address => address.ToString()));
@@ -232,6 +315,7 @@ public sealed class MainWindow : Window
 
     internal void ShowReceiver()
     {
+        DismissQuickPanel();
         _showRequested = true;
         PresentWindow();
     }
@@ -243,6 +327,25 @@ public sealed class MainWindow : Window
         Activate(); SetForegroundWindow(_hwnd);
     }
 
+#if POCKETMIC_PREVIEW
+    private Button DictationButton()
+    {
+        var button = Command("Open dictation", "\uE8C8");
+        ToolTipService.SetToolTip(button, "Whisper or Parakeet · opens with capture off");
+        button.Click += (_, _) => OpenDictation();
+        return button;
+    }
+
+    private void OpenDictation()
+    {
+        if (_exiting || _closed) return;
+        DismissQuickPanel();
+        if (PreviewDictation.TryOpen(modern: true)) return;
+        ShowReceiver();
+        Notice("Dictation unavailable", "Restore the dictation folder from the local preview package.");
+    }
+#endif
+
     private void CreateTray()
     {
         var iconPath = Path.Combine(AppContext.BaseDirectory, "PocketMic.ico");
@@ -252,9 +355,21 @@ public sealed class MainWindow : Window
         _tray.Icon = _icon; _tray.Text = "PocketMic Receiver";
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Show PocketMic", null, (_, _) => DispatcherQueue.TryEnqueue(ShowReceiver));
+#if POCKETMIC_PREVIEW
+        _tray.Text = PreviewDictation.Title;
+        menu.Items.Add("Open dictation", null, (_, _) => DispatcherQueue.TryEnqueue(OpenDictation));
+#endif
         menu.Items.Add("Exit", null, (_, _) => RequestExit());
         _tray.ContextMenuStrip = menu;
-        _tray.DoubleClick += (_, _) => DispatcherQueue.TryEnqueue(ShowReceiver);
+        _tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == Forms.MouseButtons.Left) QueueTrayClick();
+        };
+        _tray.MouseDoubleClick += (_, e) =>
+        {
+            if (e.Button == Forms.MouseButtons.Left) ShowReceiver();
+        };
+        menu.Opening += (_, _) => DismissQuickPanel();
         _tray.Visible = true;
     }
 
@@ -264,6 +379,7 @@ public sealed class MainWindow : Window
     {
         if (_exiting || _closed) return;
         _exiting = true; _start.IsEnabled = false;
+        DismissQuickPanel();
         try
         {
             await StopAsync();
@@ -298,14 +414,13 @@ public sealed class MainWindow : Window
 
     private void ChangeMonitor()
     {
-        _monitorOutput.IsEnabled = _monitor.IsOn;
         if (_loading || _reflecting) return;
         if (_engine.IsRunning)
         {
             _engine.MonitorEnabled = _monitor.IsOn;
             if (_monitor.IsOn && !_engine.MonitorEnabled)
             {
-                Reflect(() => _monitor.IsOn = false); _monitorOutput.IsEnabled = false;
+                Reflect(() => _monitor.IsOn = false);
                 Notice("Monitor output unavailable", _engine.LastMonitorError ?? "Select a different speaker output.");
             }
         }
@@ -314,14 +429,22 @@ public sealed class MainWindow : Window
 
     private void ChangeMonitorDevice()
     {
-        if (_loading || _reflecting || !_engine.IsRunning || _monitorOutput.SelectedItem is not Device selected) return;
+        if (_loading || _reflecting || _monitorOutput.SelectedItem is not Device selected) return;
+        // An unavailable device must be replaceable before attempting to enable monitoring again.
+        if (!_engine.IsRunning)
+        {
+            _settings.MonitorDevice = selected.Name;
+            _settings.Save();
+            return;
+        }
         if (!_engine.TrySetMonitorDevice(selected.Number, out var error))
         {
             Reflect(() => _monitorOutput.SelectedItem = _monitorOutput.Items.Cast<Device>()
                 .FirstOrDefault(device => device.Number == _engine.MonitorDeviceNumber) ?? _monitorOutput.Items[0]);
             Notice("Monitor output unchanged", error); return;
         }
-        if (_engine.MonitorEnabled) { _settings.MonitorDevice = selected.Name; _settings.Save(); }
+        _settings.MonitorDevice = selected.Name;
+        _settings.Save();
     }
 
     private void ConfigureBuffer()
@@ -375,7 +498,7 @@ public sealed class MainWindow : Window
                 (_monitorOutput.SelectedItem as Device)?.Number ?? -1, _monitor.IsOn,
                 ReceiverFrontEnd.Modern, ReceiverBuild.VersionOf(typeof(MainWindow).Assembly)));
             _port.IsEnabled = _key.IsEnabled = _output.IsEnabled = false;
-            _start.Content = "Stop receiver"; _source.Text = "Phone: waiting…"; SaveSettings();
+            _link.Text = "Link: waiting…"; _start.Content = "Stop receiver"; _source.Text = "Phone: waiting…"; SaveSettings();
             WarnIfVpnActive();
         }
         catch (Exception error)
@@ -396,7 +519,7 @@ public sealed class MainWindow : Window
         finally { _stopTask = null; if (!_closed) _start.IsEnabled = !_busy && !_exiting; }
         if (_closed) return;
         _port.IsEnabled = _key.IsEnabled = _output.IsEnabled = true;
-        _start.Content = "Start receiver"; _status.Text = "Stopped"; _source.Text = "Phone: —"; ShowStats(_engine.Stats);
+        _link.Text = "Link: inactive"; _start.Content = "Start receiver"; _status.Text = "Stopped"; _source.Text = "Start the receiver to listen for your phone."; ShowStats(_engine.Stats);
     }
 
     private void SubscribeToEngine()
@@ -423,7 +546,7 @@ public sealed class MainWindow : Window
         };
         _engine.MonitorFailed += (_, message) => Post(() =>
         {
-            Reflect(() => _monitor.IsOn = false); _monitorOutput.IsEnabled = false;
+            Reflect(() => _monitor.IsOn = false);
             _settings.MonitorEnabled = false; _settings.Save(); Notice("Monitor output unavailable", message);
         }, requireRunning: true);
         _engine.Fault += (_, message) => Post(async () =>
@@ -461,16 +584,22 @@ public sealed class MainWindow : Window
         _effectiveBuffer.Text = $"Effective prebuffer: {_engine.PrebufferMilliseconds} ms · trim above {_engine.HighWaterMilliseconds} ms";
     }
 
+    private void SetRouteLabel(string value)
+    {
+        _routeLabel.Text = value;
+        AutomationProperties.SetName(_route, value);
+    }
+
     private void DescribeRoute()
     {
         if (_ownedRoute is not null)
         {
-            _route.Content = "Restore previous Windows microphone"; _route.IsEnabled = true;
+            SetRouteLabel("Restore previous Windows microphone"); _route.IsEnabled = true;
             _routeDescription.Text = "PocketMic owns a reversible Windows microphone assignment. Restore it before routing another cable."; return;
         }
         var name = (_output.SelectedItem as Device) is { Number: >= 0 } device ? device.Name : DefaultDeviceSwitcher.DefaultRenderFriendlyName();
         var endpoint = name is null ? null : DefaultDeviceSwitcher.ResolveCaptureForRenderName(name).Endpoint;
-        _route.IsEnabled = endpoint is not null; _route.Content = "Use PocketMic as Windows microphone";
+        _route.IsEnabled = endpoint is not null; SetRouteLabel("Use PocketMic as Windows microphone");
         _routeDescription.Text = endpoint is null ? "Choose speakers for a test, or a recognized virtual cable to route audio into other apps."
             : $"Maps to microphone: {endpoint.FriendlyName}. Changing Windows defaults requires the button below.";
     }
@@ -491,12 +620,29 @@ public sealed class MainWindow : Window
         DescribeRoute();
     }
 
+    private bool _pairing;
+
     private async Task ShowQrAsync()
     {
+        if (_pairing || _exiting || _closed) return;
+        _pairing = true;
         var version = 0;
         try
         {
-            if (_root.XamlRoot is null) return;
+            if (!_root.IsLoaded || _root.XamlRoot is null)
+            {
+                var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                void OnLoaded(object sender, RoutedEventArgs args) => ready.TrySetResult(true);
+                _root.Loaded += OnLoaded;
+                try { await Task.WhenAny(ready.Task, Task.Delay(TimeSpan.FromSeconds(3))); }
+                finally { _root.Loaded -= OnLoaded; }
+                if (_exiting || _closed) return;
+                if (!_root.IsLoaded || _root.XamlRoot is null)
+                {
+                    Notice("Pairing is not ready", "Wait for the receiver window to open, then choose Pair phone again.");
+                    return;
+                }
+            }
             var addresses = Addresses();
             if (addresses.Length == 0 || !int.TryParse(_port.Text, out var port) || port is < 1 or > 65534 || _key.Password.Length < 8)
             { Notice("Pairing is not ready", "Connect to a LAN and enter a valid port and pairing key in Advanced settings."); return; }
@@ -539,7 +685,7 @@ public sealed class MainWindow : Window
             // QR inputs contain the pairing key; never surface generator or stream exception details.
             Notice("Could not show pairing code", "Finish any open dialog and try pairing again.", InfoBarSeverity.Error);
         }
-        finally { version++; }
+        finally { version++; _pairing = false; }
     }
 
     private async Task ExportAsync()

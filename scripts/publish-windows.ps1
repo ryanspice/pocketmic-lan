@@ -2,6 +2,7 @@ param(
     [string] $OutputDirectory,
     [string] $ArchivePath,
     [string] $OpusDllPath,
+    [switch] $LocalPreview,
     [switch] $ClassicOnly
 )
 
@@ -27,6 +28,14 @@ $PackageReadme = Join-Path $Root 'windows-receiver\PACKAGE-README.md'
 $ThirdPartyNotices = Join-Path $Root 'windows-receiver\THIRD-PARTY-NOTICES.md'
 $PocketMicLicense = Join-Path $Root 'LICENSE'
 $OpusLicense = Join-Path $Root 'windows-receiver\OPUS-COPYING.txt'
+$buildOptions = @()
+if ($LocalPreview) {
+    if ($ClassicOnly -or !$OpusDllPath) { throw 'The local preview requires both interfaces and Opus.' }
+    if (!$OutputDirectory) { $OutputDirectory = 'release\PocketMic-0.2.0-local-preview' }
+    if (!$ArchivePath) { $ArchivePath = "$OutputDirectory.zip" }
+    $buildOptions = @('-p:PocketMicPreview=true')
+    $PackageReadme = Join-Path $Root 'docs\local-preview-0.2.0.md'
+}
 $Publish = if ($OutputDirectory) {
     if ([System.IO.Path]::IsPathRooted($OutputDirectory)) { $OutputDirectory } else { Join-Path $Root $OutputDirectory }
 } else {
@@ -86,11 +95,14 @@ if (-not (Test-Path $ReceiverProject)) {
     throw "Windows receiver project not found at $ReceiverProject"
 }
 
+if ($LocalPreview -and ((Test-Path -LiteralPath $Publish) -or (Test-Path -LiteralPath $Archive))) {
+    throw 'Use a fresh output directory and archive for each preview. Existing candidates are preserved.'
+}
 if (Test-Path -LiteralPath $Publish) { Remove-Item -LiteralPath $Publish -Recurse -Force }
 if (Test-Path -LiteralPath $Archive) { Remove-Item -LiteralPath $Archive -Force }
 New-Item -ItemType Directory -Path (Split-Path -Parent $Archive) -Force | Out-Null
 
-& $dotnet.Source publish $ReceiverProject `
+& $dotnet.Source publish $ReceiverProject @buildOptions `
     -c Release `
     -r win-x64 `
     --self-contained true `
@@ -107,7 +119,7 @@ if (-not (Test-Path $Executable)) {
 }
 
 if (-not $ClassicOnly) {
-    & $dotnet.Source publish $ModernProject -c Release -r win-x64 --self-contained true --nologo `
+    & $dotnet.Source publish $ModernProject @buildOptions -c Release -r win-x64 --self-contained true --nologo `
         -p:Platform=x64 -p:DebugType=None -p:DebugSymbols=false -o (Join-Path $Publish 'modern')
     if ($LASTEXITCODE -ne 0) { throw "Modern receiver publish exited with code $LASTEXITCODE." }
     foreach ($modernFile in @('PocketMicReceiver.WinUI.exe', 'PocketMicReceiver.WinUI.pri', 'App.xbf', 'WINDOWS-APP-SDK-LICENSE.txt', 'WINDOWS-APP-SDK-NOTICE.txt')) {
@@ -156,8 +168,38 @@ if ($OpusDllPath) {
         Copy-Item -LiteralPath $OpusDllPath -Destination (Join-Path $Publish 'modern\opus.dll') -Force
     }
     Copy-Item -LiteralPath $OpusLicense -Destination (Join-Path $Publish 'OPUS-COPYING.txt') -Force
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-PocketMic.ps1') -Destination $Publish
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-PocketMic.cmd') -Destination $Publish
+    if (!$LocalPreview) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-PocketMic.ps1') -Destination $Publish
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-PocketMic.cmd') -Destination $Publish
+    }
+}
+
+if ($LocalPreview) {
+    $dictation = Join-Path $Publish 'dictation'
+    $source = Join-Path $Root 'windows-dictation'
+    $node = (Get-Command node.exe -ErrorAction Stop).Source
+    if ((& $node -p "process.versions.node.split('.')[0] + '/' + process.arch") -ne '24/x64') {
+        throw 'Local dictation requires Node 24 x64.'
+    }
+    & $dotnet.Source publish (Join-Path $source 'PocketMic.Dictation.csproj') @buildOptions -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $dictation
+    if ($LASTEXITCODE -ne 0) { throw 'Dictation publish failed.' }
+    Copy-Item -LiteralPath $node -Destination (Join-Path $dictation 'node.exe')
+    foreach ($file in 'package.json','package-lock.json','README.md') {
+        Copy-Item -LiteralPath (Join-Path $source $file) -Destination $dictation
+    }
+    Push-Location $dictation
+    try {
+        & npm.cmd ci --ignore-scripts --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) { throw 'Could not stage the locked speech runtime.' }
+        & .\node.exe --input-type=module -e "import {TranscribeModel} from 'transcribe-cpp'; if (!TranscribeModel) process.exit(1)"
+        if ($LASTEXITCODE -ne 0) { throw 'Speech runtime failed to load.' }
+    } finally { Pop-Location }
+    foreach ($file in 'PocketMicReceiver.exe','modern\PocketMicReceiver.WinUI.exe','dictation\PocketMic.Dictation.exe') {
+        if ((Get-Item (Join-Path $Publish $file)).VersionInfo.ProductVersion -notlike '0.2.0-local-preview*') {
+            throw "Wrong preview identity: $file"
+        }
+    }
+    if ((Get-ChildItem $Publish -Recurse -File -Filter '*.gguf')) { throw 'Unexpected model weights.' }
 }
 
 $checksums = Get-ChildItem -LiteralPath $Publish -Recurse -File | Sort-Object FullName | ForEach-Object {
@@ -174,6 +216,11 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $zip = [System.IO.Compression.ZipFile]::OpenRead($Archive)
 try {
+    if ($LocalPreview) {
+        foreach ($file in 'dictation/PocketMic.Dictation.exe','dictation/node.exe','dictation/worker.mjs','dictation/node_modules/transcribe-cpp/package.json','modern/opus.dll') {
+            if (!$zip.GetEntry($file)) { throw "Missing preview file: $file" }
+        }
+    }
     $executableEntry = $zip.GetEntry('PocketMicReceiver.exe')
     if (-not $executableEntry -or $executableEntry.Length -lt 10MB) {
         throw 'Windows package is missing the self-contained PocketMicReceiver.exe payload.'

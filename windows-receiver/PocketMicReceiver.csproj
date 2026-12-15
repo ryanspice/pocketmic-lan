@@ -21,4 +21,5 @@
     <!-- Engine, protocol, DSP and settings live in Core so the WinUI 3 front end can share them. -->
     <ProjectReference Include="..\windows-receiver-core\PocketMicReceiver.Core.csproj" />
   </ItemGroup>
+  <Import Project="../scripts/PocketMicPreview.props" />
 </Project>
