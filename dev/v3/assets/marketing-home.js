@@ -78,13 +78,9 @@ let lastBar = 0;
 // The virtual handset responds to a light hover or an intentional drag.
 // Drag the glass around the controls. Forms and vertical scrolling stay native.
 function createStage() {
-  const art = $('.launch-art');
-  const canvas = $('#glass-light');
-  const ctx = canvas.getContext('2d');
-  const reflections = new Float32Array(65);
+  const canvas = $('#glacier');
+  let field;
   const pause = $('#pause-motion');
-  const {width, height} = canvas;
-  const compact = matchMedia('(max-width:740px)');
   let paused = pause.checked;
   let frame = 0, previous = 0, onScreen = false;
   let x = 0, y = 0, aimX = 0, aimY = 0, drag = null, energy = 0, lit = 0;
@@ -136,27 +132,6 @@ function createStage() {
   });
   phoneCanvas.addEventListener('blur', () => { if (!drag) release(); });
 
-  // A small light map brightens the actual ridges in the glass. Sample the
-  // same bar history outwards in both directions, newest next to the phone.
-  function illuminate(t) {
-    const center = (compact.matches ? .5 : .735) + .09 * x;
-    const sweep = .54 + .43 * Math.sin(t * .45) + .22 * x;
-    const wash = ctx.createLinearGradient(0, height, width, 0);
-    for (let i = 0; i < reflections.length; i++) {
-      const pos = i / (reflections.length - 1);
-      const delay = Math.abs(pos - center) * (phoneHistory.length - 1);
-      const bar = phoneHistory[phoneHistory.length - 1 - Math.round(delay)];
-      reflections[i] += (bar - reflections[i]) * .34;
-      const glint = Math.exp(-((pos - sweep) ** 2) * 95);
-      const band = .5 + .5 * Math.cos(29 * pos - t * 1.2 + x * 4);
-      const power = .03 + glint * .18 + band * .045 + energy * (.16 + .24 * reflections[i]) +
-        gesture * (.16 + .23 * band);
-      wash.addColorStop(pos, 'rgba(93,207,255,' + Math.min(.72, power) + ')');
-    }
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = wash;
-    ctx.fillRect(0, 0, width, height);
-  }
   function paint(now) {
     frame = requestAnimationFrame(paint);
     const dt = Math.min(64, now - previous);
@@ -177,13 +152,10 @@ function createStage() {
       phone.style.setProperty('--tip', (-y * 5 - lit * 5).toFixed(2) + 'deg');
       phone.style.setProperty('--shine', (26 + x * 49 + lit * 30).toFixed(1) + '%');
     }
-    const t = now * .001;
-    const dx = Math.sin(.58 * t) * .33 - 2.35 * x;
-    const dy = Math.cos(.76 * t) * .19 - y * 1.28 - energy * .53;
-    art.style.transform = 'translate3d(' + dx.toFixed(3) + '%,' + dy.toFixed(3) +
-      '%,0) scale(' + (1 + .018 * energy + gesture * .036).toFixed(4) + ')';
-    if (now - lastPaint > (active || gesture > .03 ? 30 : 64)) {
-      illuminate(t);
+    const audio = surface === 'phone' && mode !== 'idle';
+    if (now - lastPaint >= (audio || gesture > .03 ? 30 : 72)) {
+      if (field === undefined) field = window.createIceField?.(canvas) ?? null;
+      field?.paint(now,x,y,gesture,energy,audio,phoneHistory);
       lastPaint = now;
     }
   }
@@ -203,8 +175,7 @@ function createStage() {
     release();
     x = y = lit = gesture = energy = 0;
     for (const key of ['--lean','--turn','--tip','--shine']) phone.style.removeProperty(key);
-    art.style.removeProperty('transform');
-    ctx.clearRect(0, 0, width, height);
+    field?.hide();
   }
   new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
