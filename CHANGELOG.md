@@ -1,6 +1,10 @@
 # Changelog
 
-## [0.2.1] - Local candidate
+## [0.2.1] - 2026-12-15
+
+- Dictate phone audio directly into a focused Windows editor with Ctrl+Alt+D. Add live previews, optional model reuse, voice commands and vocabulary.
+- Add opt-in Windows sign-in startup, a cancellable network wait and explicit adapter selection.
+- Restore macOS feedback across network changes and validate packaged Apple translations.
 
 - Refresh Windows audio devices before starting and show actionable tray warnings. Allow speaker selection while monitoring is off.
 - Integrate local dictation in the modern receiver. Remember the language and model, support explicit text export and drain queued speech on overload.

@@ -367,7 +367,7 @@ public sealed partial class MainWindow : Window
         _advanced.Visibility = _settingsHeader.Visibility = Visibility.Collapsed;
         // Root, ScrollViewer and body have no opaque brush: the system Mica canvas shows through.
         Content = _root;
-        _start.Click += async (_, _) => { _startupCancellation.Cancel(); await ToggleAsync(); };
+        _start.Click += async (_, _) => await ToggleAsync();
         _route.Click += (_, _) => ChangeRoute();
         _output.SelectionChanged += (_, _) =>
         {
@@ -645,8 +645,6 @@ public sealed partial class MainWindow : Window
 
     private void PopulateDevices()
     {
-        var outputName = preserveSelection ? (_output.SelectedItem as Device)?.Name ?? _settings.OutputDevice : _settings.OutputDevice;
-        var monitorName = preserveSelection ? (_monitorOutput.SelectedItem as Device)?.Name ?? _settings.MonitorDevice : _settings.MonitorDevice;
         var devices = new List<Device> { new(-1, "Windows default output") };
         try
         {
@@ -756,6 +754,7 @@ public sealed partial class MainWindow : Window
     private async Task ToggleAsync()
     {
         if (_busy || _exiting || _stopTask is not null) return;
+        _startupCancellation.Cancel(); // Manual tray and panel actions supersede a pending sign-in wait.
         _busy = true; _start.IsEnabled = false;
         try
         {

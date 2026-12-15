@@ -132,6 +132,13 @@ internal sealed class TypingTarget
         if (edit.Remove.Length == 0 && !edit.Insert.Contains('\r'))
         {
             if (edit.Insert.Length == 0) return true;
+            // Keep spacing between consecutive sessions only at the same caret.
+            // Clearing a native editor during capture starts a new sentence at column zero.
+            if (editHandle != 0 && Caret() == 0)
+            {
+                started = false;
+                edit = edit with { Insert = edit.Insert.TrimStart(' ') };
+            }
             if (!started && editHandle != 0 && continuation is { } last && last.Caret > 0 &&
                 last == (window, editHandle, Caret(), process)) started = true;
             continuation = null;
