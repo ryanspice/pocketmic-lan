@@ -1,8 +1,39 @@
 <!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pairing and privacy | PocketMic LAN</title><meta name="description" content="What the pairing key protects, what stays on the LAN and where audio goes next."><link rel="canonical" href="https://canopydigital.ca/sites/pocketmic-lan/technical/security/">
-<link rel="stylesheet" href="../../assets/subsite.css"><script src="../../assets/subsite.js" defer></script><script src="../../assets/site-locale.js" defer></script><link rel="stylesheet" href="../../assets/directory.css"></head>
-<body data-root="../../" data-page="manual"><a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../../index.html" aria-label="PocketMic LAN home"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></span><span>PocketMic<span class="brand-sub">LAN</span></span></a><nav class="main-nav" id="primary-nav" aria-label="Primary navigation"><a href="../../index.html#use-cases">Use cases</a><a href="../../setup/index.html">Setup guide</a><a href="../../download/index.html">Downloads</a><a href="../../technical/index.html" aria-current="page">Technical</a></nav><div class="header-cta"><a href="../../download/index.html" class="btn primary small" data-event="cta_click" data-target="downloads">Get the apps <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></a></div><button type="button" class="nav-toggle" aria-controls="primary-nav" aria-expanded="false" aria-label="Open navigation"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></header>
+<link rel="stylesheet" href="../../assets/subsite.css"><script src="../../assets/subsite.js" defer></script><script src="../../assets/site-locale.js" defer></script><link rel="stylesheet" href="../../assets/directory.css"><link rel="stylesheet" href="../../assets/identity.css"><script src="../../assets/identity.js" defer></script>
+
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<meta name="theme-color" content="#070919">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://canopydigital.ca/sites/pocketmic-lan/technical/security/">
+<meta property="og:title" content="Pairing and privacy | PocketMic LAN">
+<meta property="og:description" content="What the pairing key protects, what stays on the LAN and where audio goes next.">
+<meta property="og:image" content="https://canopydigital.ca/sites/pocketmic-lan/assets/social/pocketmic-studio.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The PocketMic Android app against a blue glass waveform">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://canopydigital.ca/sites/pocketmic-lan/assets/social/pocketmic-studio.png">
+<meta name="twitter:image:alt" content="The PocketMic Android app against a blue glass waveform">
+</head>
+<body data-root="../../" data-page="manual"><a class="skip" href="#main">Skip to content</a><header class="pm-head">
+ <div class="pm-nav">
+  <a class="pm-logo" href="../../index.html#top" aria-label="PocketMic home"><img src="../../assets/mark.svg" alt="" width="36" height="36">PocketMic</a>
+  <nav aria-label="Main navigation" id="pm-links"><a href="../../index.html#top">Overview</a><a href="../../index.html#dictation">Dictation</a><a href="../../index.html#lab">Signal Lab</a><a href="../../setup/index.html">Setup</a><a href="../../technical/index.html">Technical</a></nav>
+  <div class="pm-actions">
+   <div class="pm-options">
+    <button type="button" id="pm-prefs" aria-label="Appearance and language" aria-expanded="false" aria-controls="pm-settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9-9v18m0-15a6 6 0 0 1 0 12m0-9a3 3 0 0 1 0 6"/></svg></button>
+    <div id="pm-settings" hidden>
+     <label>Appearance<select id="pm-appearance"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+     <span data-site-locale-slot></span>
+    </div>
+   </div>
+   <a class="pm-get" id="headDl" href="../../download/index.html" data-event="cta_click" data-target="downloads">Download</a>
+   <button type="button" class="pm-menu" aria-controls="pm-links" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </div>
+ </div>
+</header>
 <main id="main" class="manual"><nav aria-label="Breadcrumb"><a href="../../index.html">PocketMic</a> / <a href="../index.html">Technical reference</a></nav>
 <h1>Pairing and privacy</h1>
 <h2>Two different QR codes</h2>
@@ -19,7 +50,7 @@
 
 <p><a href="../../setup/index.html">Setup guide</a> · <a href="../../troubleshooting/index.html">Troubleshooting</a></p></main><footer class="site-directory">
 <div class="directory-inner">
-<div class="directory-lead"><a href="../../index.html">PocketMic LAN</a><p>Open-source microphone and dictation software for Android and Windows.</p></div>
+<div class="directory-lead"><a href="../../index.html"><img src="../../assets/mark.svg" alt="" width="32" height="32">PocketMic</a><p>Open-source microphone and dictation software for Android and Windows.</p></div>
 <nav aria-label="PocketMic"><h2>PocketMic</h2><a href="../../download/index.html">Download</a><a href="../../download/android/index.html">Android APK</a><a href="../../download/windows/index.html">Windows receiver</a><a href="../../setup/index.html">Setup</a><a href="../../troubleshooting/index.html">Troubleshooting</a><a href="../../release-notes/index.html">Release notes</a></nav>
 <nav aria-label="Guides"><h2>Guides</h2><a href="../../use-cases/discord/index.html">Discord</a><a href="../../use-cases/obs/index.html">OBS Studio</a><a href="../../use-cases/meetings/index.html">Meetings</a><a href="../../index.html#dictation">Dictation</a><a href="../../index.html#lab">Signal lab</a><a href="../../index.html#faq">Questions</a></nav>
 <nav aria-label="Technical"><h2>Technical</h2><a href="../../technical/index.html">Reference</a><a href="../../technical/audio-path/index.html">Audio routing</a><a href="../../technical/protocol/index.html">Protocol</a><a href="../../technical/security/index.html">Pairing and privacy</a><a href="../../technical/compatibility/index.html">Compatibility</a><a href="../../roadmap/index.html">Roadmap</a></nav>

@@ -1,0 +1,225 @@
+/* The stage scales with its column, including in a two-column layout. */
+.dictation-demo {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 8 / 5;
+  color-scheme: light;
+  color: #142139;
+  text-align: left;
+  font: 400 1rem/1.3 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: normal;
+}
+.dictation-demo *, .dictation-demo *::before, .dictation-demo *::after {
+  box-sizing: border-box;
+}
+.dictation-demo svg { display: block; width: 100%; height: auto; }
+
+.dictation-demo .dd-window {
+  position: absolute;
+  inset: 9% 8% 14% 5%;
+  display: flex;
+  flex-direction: column;
+  transform: perspective(180cqw) rotateY(-8deg) rotateZ(-3deg) rotateX(4deg);
+  border: 1px solid #ffffffed;
+  border-radius: 2.2cqw;
+  background:
+    radial-gradient(ellipse at top left, #fbfdff, transparent 57%),
+    linear-gradient(115deg, #d5e5ff 18%, #c0d8ff 57%, #d9d8ff);
+  box-shadow:
+    inset 0 0 0 .16cqw #ffffff4d,
+    -.12cqw .25cqw .12cqw #aec1e5,
+    -.24cqw .47cqw .2cqw #b8c9e9,
+    0 1.3cqw 2.8cqw -1cqw #33419f30,
+    1.2cqw 5cqw 7cqw -2cqw #384ca038;
+}
+.dictation-demo .dd-chrome {
+  height: 7.7cqw;
+  display: flex;
+  align-items: center;
+  gap: 2.2cqw;
+  padding-inline: 2.9cqw 2.35cqw;
+  font-size: 2.45cqw;
+  font-weight: 500;
+  color: #27364d;
+  user-select: none;
+}
+.dictation-demo .dd-chrome svg {
+  width: 2.55cqw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.dictation-demo .dd-chrome > svg:nth-of-type(2) { margin-left: auto; }
+.dictation-demo .dd-chrome > svg + svg { margin-left: 1.7cqw; }
+.dictation-demo .dd-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: end;
+  height: 6.2cqw;
+  width: 33cqw;
+  padding-inline: 2.35cqw 1.7cqw;
+  border-radius: 1.45cqw 1.45cqw 0 0;
+  background: #fff;
+}
+.dictation-demo .dd-notepad {
+  position: relative;
+  width: 3.65cqw;
+  height: 4.1cqw;
+  border-radius: .52cqw;
+  background: linear-gradient(120deg, #6cddff, #0067df 80%);
+  box-shadow: inset 0 -.28cqw .22cqw #154fbd, 0 .33cqw .46cqw #254e9333;
+}
+.dictation-demo .dd-notepad::before {
+  content: "";
+  position: absolute;
+  inset: .82cqw .46cqw .72cqw;
+  border-radius: .12cqw;
+  border: .35cqw solid white;
+  background: repeating-linear-gradient(white 0 .42cqw, #85c3e9 .42cqw .61cqw);
+}
+.dictation-demo .dd-paper {
+  flex: 1;
+  padding: 3.1cqw 5.9cqw 0;
+  border-radius: 0 0 2.1cqw 2.1cqw;
+  background: linear-gradient(166deg, #fff 45%, #f4f7ff);
+}
+.dictation-demo .dd-heading {
+  margin-bottom: 1.55cqw;
+  font-size: 5.45cqw;
+  letter-spacing: -.043em;
+  font-weight: 650;
+  user-select: none;
+}
+.dictation-demo .dd-entry {
+  position: relative;
+  font: 400 3.94cqw/1.44 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.017em;
+  color: #30405c;
+  height: 4.42em;
+}
+.dictation-demo .dd-preview, .dictation-demo textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  scrollbar-width: none;
+  color: inherit;
+  background: transparent;
+  letter-spacing: inherit;
+  font: inherit;
+}
+.dictation-demo textarea {
+  resize: none;
+  caret-color: #285ffa;
+  opacity: 0;
+}
+.dictation-demo textarea:focus {
+  opacity: 1;
+  outline: .18cqw solid #285ffa;
+  outline-offset: .65cqw;
+  border-radius: .5cqw;
+  scrollbar-width: thin;
+}
+.dictation-demo .dd-entry:focus-within .dd-preview { visibility: hidden; }
+.dictation-demo .dd-preview::after {
+  content: "";
+  display: inline-block;
+  width: .43cqw;
+  height: 1.08em;
+  margin-left: .38cqw;
+  vertical-align: -.18em;
+  border-radius: .3cqw;
+  background: #285ffa;
+}
+
+/* The entire floating meter is a single playback control. */
+.dictation-demo .dd-player {
+  position: absolute;
+  inset: auto 3% 4.6% auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  appearance: none;
+  width: 65cqw;
+  height: 15cqw;
+  min-height: 44px;
+  padding: 0 2.45cqw 0 1.95cqw;
+  margin: 0;
+  border: 1px solid white;
+  border-radius: 10cqw;
+  color: #142654;
+  background: linear-gradient(112deg, #f5fbffec 4%, #fffffff5 42%, #e9edffeb);
+  backdrop-filter: blur(2cqw);
+  box-shadow:
+    inset 0 -.54cqw 1cqw #899feb2b,
+    inset 0 .4cqw .65cqw white,
+    0 .28cqw .22cqw #879fc961,
+    0 .9cqw 2cqw -.5cqw #2c449638,
+    0 3cqw 4.6cqw -1.2cqw #28398754;
+  cursor: pointer;
+}
+.dictation-demo .dd-player:focus-visible {
+  outline: 3px solid #104af2;
+  outline-offset: 5px;
+}
+.dictation-demo .dd-mic, .dictation-demo .dd-action {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  aspect-ratio: 1;
+}
+.dictation-demo .dd-mic {
+  width: 10.9cqw;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 32% -5%, #7ecaff, transparent 62%),
+    linear-gradient(150deg, #297fff, #285ffa 48%, #5432ec);
+  box-shadow: inset 0 .32cqw .3cqw #ffffff66, inset 0 -.25cqw .28cqw #3731abb0,
+    0 .75cqw 1.48cqw #3655eb52;
+}
+.dictation-demo .dd-mic svg { width: 58%; }
+.dictation-demo .dd-wave { width: 34cqw; }
+.dictation-demo .dd-action {
+  width: 8.6cqw;
+  background: #dce5ff;
+  color: #2048ba;
+}
+.dictation-demo .dd-action svg { width: 52%; }
+.dictation-demo .dd-action path { display: none; }
+.dictation-demo[data-state="playing"] .dd-pause,
+.dictation-demo[data-state="paused"] .dd-play,
+.dictation-demo[data-state="finished"] .dd-replay { display: block; }
+.dictation-demo .dd-player:hover:enabled .dd-action { color: white; background: #285ffa; }
+.dictation-demo .dd-player:active:enabled .dd-action { background: #143fb9; }
+.dictation-demo .dd-player:disabled { opacity: .65; cursor: default; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dictation-demo .dd-wave rect {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: dd-voice ease-in-out infinite paused;
+  }
+  .dictation-demo.dd-visible[data-state="playing"] .dd-wave rect { animation-play-state: running; }
+  .dictation-demo.dd-visible[data-state="playing"] .dd-preview::after {
+    animation: dd-caret 1s ease-in-out infinite;
+  }
+  .dictation-demo .dd-action { transition: background .16s, color .16s; }
+}
+@keyframes dd-voice {
+  0%, 100% { transform: scaleY(.38); }
+  32% { transform: scaleY(1); }
+  60% { transform: scaleY(.53); }
+  76% { transform: scaleY(.86); }
+}
+@keyframes dd-caret { 50% { opacity: .16; } }

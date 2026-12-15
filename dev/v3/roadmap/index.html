@@ -7,31 +7,16 @@
 <title>Roadmap — PocketMic LAN</title>
 <meta name="description" content="PocketMic LAN roadmap: competitive analysis, current capabilities, and planned features for future releases.">
 <link rel="canonical" href="https://canopydigital.ca/sites/pocketmic-lan/roadmap/">
-<meta name="theme-color" content="#b88a3b" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1d1a16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#070919" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#070919" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Roadmap — PocketMic LAN">
 <meta property="og:description" content="Where PocketMic stands, what's next, and how we compare to alternatives.">
 <meta property="og:url" content="https://canopydigital.ca/sites/pocketmic-lan/roadmap/">
-<meta property="og:image" content="https://canopydigital.ca/sites/pocketmic-lan/og-image.png">
+<meta property="og:image" content="https://canopydigital.ca/sites/pocketmic-lan/assets/social/pocketmic-studio.png">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../styles.css">
-<style>
-/* Keep this page's version badge and injected locale control on their own row. */
-@media (max-width:1024px){
-  .roadmap-page .header-inner{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.5rem .75rem; position:relative }
-  .roadmap-page .header-inner .brand{ grid-column:1/4; min-width:0 }
-  .roadmap-page .primary-nav{ grid-column:4; justify-self:end; margin-left:0; position:static }
-  .roadmap-page .nav-toggle{ display:inline-flex; flex-direction:column }
-  .roadmap-page .nav-list{ display:none; flex-direction:column; gap:0; position:absolute; right:1.5rem; top:100%; background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-lg); padding:.5rem; min-width:15rem }
-  .roadmap-page .primary-nav:has(.nav-toggle-input:checked) .nav-list{ display:flex }
-  .roadmap-page .nav-list a{ display:block; padding:.7rem .9rem; min-height:44px }
-  .roadmap-page .nav-list a::after{ display:none }
-  .roadmap-page .header-inner .badge{ grid-column:1/3; justify-self:start }
-  .roadmap-page .header-inner .site-locale{ grid-column:3/5; justify-self:end; min-width:0; max-width:100% }
-  .roadmap-page .site-locale select{ min-width:0; max-width:100%; width:100% }
-}
-</style>
+<link rel="stylesheet" href="../assets/subsite.css">
+
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -41,37 +26,35 @@
   "url": "https://canopydigital.ca/sites/pocketmic-lan/roadmap/"
 }
 </script>
-<script src="../app.js" defer></script>
-<script src="../assets/site-locale.js" defer></script><link rel="stylesheet" href="../assets/directory.css"></head>
-<body class="roadmap-page">
+<script src="../assets/subsite.js" defer></script>
+<script src="../assets/site-locale.js" defer></script><link rel="stylesheet" href="../assets/directory.css"><link rel="stylesheet" href="../assets/identity.css"><script src="../assets/identity.js" defer></script>
+
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The PocketMic Android app against a blue glass waveform">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://canopydigital.ca/sites/pocketmic-lan/assets/social/pocketmic-studio.png">
+<meta name="twitter:image:alt" content="The PocketMic Android app against a blue glass waveform">
+</head>
+<body class="roadmap-page" data-page="roadmap" data-root="../">
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a class="brand" href="../index.html" aria-label="PocketMic LAN home">
-      <svg class="brand-mark" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-        <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
-        <path d="M16 8.5a4 4 0 0 0-4 4v4.2a4 4 0 0 0 8 0V12.5a4 4 0 0 0-4-4Z" fill="currentColor"/>
-        <path d="M10.5 17.4a5.5 5.5 0 0 0 11 0M16 22.6v3.2M12 25.8h8" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      </svg>
-      <span class="brand-name">PocketMic <span class="brand-sub">LAN</span></span>
-    </a>
-    <nav class="primary-nav" aria-label="Primary">
-      <input type="checkbox" id="nav-toggle" class="nav-toggle-input">
-      <label for="nav-toggle" class="nav-toggle" aria-label="Toggle navigation">
-        <span class="nav-toggle-bar" aria-hidden="true"></span>
-        <span class="nav-toggle-bar" aria-hidden="true"></span>
-        <span class="nav-toggle-bar" aria-hidden="true"></span>
-      </label>
-      <ul id="nav-list" class="nav-list">
-        <li><a href="../index.html#use-cases">Use cases</a></li>
-        <li><a href="../setup/index.html">Setup</a></li>
-        <li><a href="../technical/index.html">Technical</a></li>
-        <li><a href="../index.html#download">Download</a></li>
-      </ul>
-    </nav>
-    <span class="badge" aria-hidden="true"><img src="https://img.shields.io/badge/version-v0.2.1-b88a3b?style=flat-square" alt="Version" class="badge-img"></span>
+<header class="pm-head">
+ <div class="pm-nav">
+  <a class="pm-logo" href="../index.html#top" aria-label="PocketMic home"><img src="../assets/mark.svg" alt="" width="36" height="36">PocketMic</a>
+  <nav aria-label="Main navigation" id="pm-links"><a href="../index.html#top">Overview</a><a href="../index.html#dictation">Dictation</a><a href="../index.html#lab">Signal Lab</a><a href="../setup/index.html">Setup</a><a href="../technical/index.html">Technical</a></nav>
+  <div class="pm-actions">
+   <div class="pm-options">
+    <button type="button" id="pm-prefs" aria-label="Appearance and language" aria-expanded="false" aria-controls="pm-settings"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" fill="none"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-9-9v18m0-15a6 6 0 0 1 0 12m0-9a3 3 0 0 1 0 6"/></svg></button>
+    <div id="pm-settings" hidden>
+     <label>Appearance<select id="pm-appearance"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+     <span data-site-locale-slot></span>
+    </div>
+   </div>
+   <a class="pm-get" id="headDl" href="../download/index.html" data-event="cta_click" data-target="downloads">Download</a>
+   <button type="button" class="pm-menu" aria-controls="pm-links" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
   </div>
+ </div>
 </header>
 
 <main id="main">
@@ -80,8 +63,8 @@
 <section class="hero" style="padding-bottom:3rem">
   <div class="wrap">
 
-    <h1 style="max-width:14ch">Development roadmap</h1>
-    <p class="tagline" style="max-width:55ch">PocketMic is early software with a clear direction. Here's the competitive landscape, what works today, and what's planned next.</p>
+    <h1>Development roadmap</h1>
+    <p class="lede">See what ships today, compare microphone options and follow work on the Apple apps.</p>
     <div class="roadmap-stats">
       <div class="roadmap-stat"><strong>v0.2.1</strong><span>Development prerelease</span></div>
       <div class="roadmap-stat"><strong>100 ms</strong><span>Default receiver prebuffer setting</span></div>
@@ -97,7 +80,7 @@
 
     <h2>How phone-as-mic solutions compare</h2>
     <p class="lede">There are several ways to use your phone as a microphone. Each has tradeoffs. PocketMic's audio hop uses encrypted LAN transport; the destination app and other network traffic are outside that boundary.</p>
-    <div class="compare-table-wrap">
+    <div class="compare-table-wrap" role="region" tabindex="0" aria-label="Scroll to compare microphone options">
       <table class="compare-table" aria-label="Competitive comparison">
         <thead>
           <tr>
@@ -164,8 +147,7 @@
  <h2>What comes next</h2>
  <div class="timeline">
   <div class="timeline-item timeline-next"><div class="timeline-marker"></div><div class="timeline-content">
-   <div class="timeline-header"><span class="timeline-badge" data-next-milestone="v0.1.8">Apple</span><span class="timeline-status">Goals carried forward from the v0.1.8 plan</span></div>
-   <h3>The next Apple development milestone</h3><ul>
+   <h3>The next Apple development milestone</h3><div class="timeline-header"><span class="timeline-badge" data-next-milestone="v0.1.8">Apple</span><span class="timeline-status">Goals carried forward from the v0.1.8 plan</span></div><ul>
     <li><strong>Physical interoperability</strong> — test Android/iPhone PCM with Windows/Mac; Mac currently does not decode Opus v2.</li>
     <li><strong>Mac driver acceptance</strong> — record installation, registration, named-app input, underrun, reconnect, guarded uninstall and recovery.</li>
     <li><strong>Tester delivery</strong> — reuse existing hosted simulator/archive and universal Mac app/driver workflows, with exact artifact hashes and reproducible instructions.</li>
@@ -173,7 +155,7 @@
     <li><strong>Localization</strong> — keep Canadian English as fallback; target, translated, reviewed and supported locales remain distinct.</li>
    </ul>
   </div></div>
-  <div class="timeline-item"><div class="timeline-marker"></div><div class="timeline-content"><div class="timeline-header"><span class="timeline-badge">Later</span><span class="timeline-status">Deferred ideas</span></div><h3>Linux, mobile consumer roles and distribution</h3><ul>
+  <div class="timeline-item"><div class="timeline-marker"></div><div class="timeline-content"><h3>Linux, mobile consumer roles and distribution</h3><div class="timeline-header"><span class="timeline-badge">Later</span><span class="timeline-status">Deferred ideas</span></div><ul>
    <li>Choose the Linux backend, packaging and virtual microphone approach before implementation.</li>
    <li>Design Android and iOS consumer roles, pairing and routing before adding reverse audio.</li>
    <li>Prioritize USB, capture and DSP changes from measured user needs and controlled results.</li>
@@ -188,7 +170,7 @@
 
     <h2>What people ask for</h2>
     <p class="lede">Based on competitor reviews, Reddit threads, and user feedback.</p>
-    <div class="faq-grid">
+    <div class="faq faq-grid">
       <details class="faq-item">
         <summary>iOS support</summary>
         <p>The implemented native iOS preview sends PCM v1. Hosted simulator and unsigned archive workflows exist. Physical iPhone interoperability, signed distribution and store availability remain separate acceptance gates for the Apple development milestone.</p>
@@ -232,7 +214,7 @@
     <h2>Help shape the roadmap</h2>
     <p class="lede" style="margin-inline:auto;max-width:55ch;text-align:center">PocketMic is MIT licensed. Feature requests, bug reports, and pull requests are welcome.</p>
     <div class="cta-row" style="justify-content:center;margin-top:1.5rem">
-      <a class="btn btn-primary" href="https://github.com/ryanspice/pocketmic-lan/issues">Open an issue <span class="btn-arrow" aria-hidden="true">→</span></a>
+      <a class="btn primary" href="https://github.com/ryanspice/pocketmic-lan/issues">Open an issue <span class="btn-arrow" aria-hidden="true">→</span></a>
       <a class="btn btn-ghost" href="https://github.com/ryanspice/pocketmic-lan">View source <span class="btn-arrow" aria-hidden="true">→</span></a>
     </div>
   </div>
@@ -242,7 +224,7 @@
 
 <footer class="site-directory">
 <div class="directory-inner">
-<div class="directory-lead"><a href="../index.html">PocketMic LAN</a><p>Open-source microphone and dictation software for Android and Windows.</p></div>
+<div class="directory-lead"><a href="../index.html"><img src="../assets/mark.svg" alt="" width="32" height="32">PocketMic</a><p>Open-source microphone and dictation software for Android and Windows.</p></div>
 <nav aria-label="PocketMic"><h2>PocketMic</h2><a href="../download/index.html">Download</a><a href="../download/android/index.html">Android APK</a><a href="../download/windows/index.html">Windows receiver</a><a href="../setup/index.html">Setup</a><a href="../troubleshooting/index.html">Troubleshooting</a><a href="../release-notes/index.html">Release notes</a></nav>
 <nav aria-label="Guides"><h2>Guides</h2><a href="../use-cases/discord/index.html">Discord</a><a href="../use-cases/obs/index.html">OBS Studio</a><a href="../use-cases/meetings/index.html">Meetings</a><a href="../index.html#dictation">Dictation</a><a href="../index.html#lab">Signal lab</a><a href="../index.html#faq">Questions</a></nav>
 <nav aria-label="Technical"><h2>Technical</h2><a href="../technical/index.html">Reference</a><a href="../technical/audio-path/index.html">Audio routing</a><a href="../technical/protocol/index.html">Protocol</a><a href="../technical/security/index.html">Pairing and privacy</a><a href="../technical/compatibility/index.html">Compatibility</a><a href="../roadmap/index.html">Roadmap</a></nav>
@@ -254,10 +236,7 @@
 <a href="https://github.com/ryanspice/pocketmic-lan/releases">Releases</a>
 <a href="https://github.com/ryanspice/pocketmic-lan/issues">Report an issue</a></div></footer>
 
-<div class="mobile-cta">
-  <p><strong>Android + Windows</strong>Free · Open source</p>
-  <a href="../index.html#download" class="btn btn-primary btn-sm">Get the apps <span class="btn-arrow" aria-hidden="true">→</span></a>
-</div>
+
 
 </body>
 </html>

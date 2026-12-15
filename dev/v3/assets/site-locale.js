@@ -9,6 +9,7 @@
     [/\blicences?\b/gi, function (word) { return matchCase(word, word.replace(/licence/i, "license")); }],
     [/\bbehaviours?\b/gi, function (word) { return matchCase(word, word.replace(/behaviour/i, "behavior")); }]
   ];
+  regionalWords.push([/\bfavourites?\b/gi, function (word) { return matchCase(word, word.replace(/favourite/i, "favorite")); }]);
   var originalText = new WeakMap();
   var originalAttributes = new WeakMap();
   var sourceTitle = document.title;
@@ -47,7 +48,10 @@
     while ((textNode = walker.nextNode())) {
       var parent = textNode.parentElement;
       if (!parent || parent.closest("script,style,code,pre,kbd,samp,textarea,svg")) continue;
-      if (!originalText.has(textNode)) originalText.set(textNode, textNode.nodeValue);
+      if (!originalText.has(textNode)) {
+        if (toAmericanEnglish(textNode.nodeValue) === textNode.nodeValue) continue;
+        originalText.set(textNode, textNode.nodeValue);
+      }
       var source = originalText.get(textNode);
       textNode.nodeValue = locale === US_LOCALE ? toAmericanEnglish(source) : source;
     }
@@ -57,6 +61,7 @@
       var originals = originalAttributes.get(element) || {};
       attributeNames.forEach(function (name) {
         if (!element.hasAttribute(name)) return;
+        if (!originals[name] && toAmericanEnglish(element.getAttribute(name)) === element.getAttribute(name)) return;
         if (!Object.prototype.hasOwnProperty.call(originals, name)) originals[name] = element.getAttribute(name);
         var source = originals[name];
         element.setAttribute(name, locale === US_LOCALE ? toAmericanEnglish(source) : source);
@@ -72,7 +77,7 @@
   }
 
   function addLanguageControl(locale) {
-    var header = document.querySelector(".site-header .header-inner, .site-header .header-row, .site-head .head-row");
+    var header = document.querySelector(".pm-nav, .site-header .header-inner, .site-header .header-row, .site-head .head-row");
     if (!header) return;
 
     var label = document.createElement("label");
@@ -89,8 +94,8 @@
     select.title = "Canadian English is the fallback. US English is a spelling preview.";
 
     [
-      { value: DEFAULT_LOCALE, text: "Canada · en-CA" },
-      { value: US_LOCALE, text: "United States · en-US preview" }
+      { value: DEFAULT_LOCALE, text: "English (Canada)" },
+      { value: US_LOCALE, text: "English (US preview)" }
     ].forEach(function (item) {
       var option = document.createElement("option");
       option.value = item.value;
