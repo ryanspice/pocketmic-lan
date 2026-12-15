@@ -1,3 +1,10 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using Microsoft.VisualBasic.FileIO;
@@ -64,6 +71,23 @@ internal sealed class ModelStore(string home, string user, HttpClient http, Acti
         }
     }
 
+    // Discovery only. The worker independently hashes every file before loading.
+    // Repair, installation and removal always verify the actual bytes.
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Bytes, DateTime Stamp, string Hash)> verified = new();
+    public static void ResetDiscovery() => verified.Clear();
+    static async Task<bool> Matches(string file, Pack p, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var info = new FileInfo(file);
+        if (info.Length != p.Bytes) return false;
+        var key = (info.Length, info.LastWriteTimeUtc, p.Hash);
+        if (verified.TryGetValue(file, out var prior) && prior == key) return true;
+        if (!await Valid(file, p, token)) return false;
+        if (verified.Count >= 128) verified.Clear();
+        verified[file] = key;
+        return true;
+    }
+
     public static async Task<bool> Valid(string file, Pack p, CancellationToken token)
     {
         using var stream = File.OpenRead(file);
@@ -76,7 +100,7 @@ internal sealed class ModelStore(string home, string user, HttpClient http, Acti
         var path = Path.Combine(user, ".t3", "userdata", "speech", "models", T3Whisper.FileName);
         try
         {
-            if (File.Exists(path) && await Valid(path, T3Whisper, token))
+            if (File.Exists(path) && await Matches(path, T3Whisper, token))
                 return new Found(path, "T3 Code");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -98,8 +122,8 @@ internal sealed class ModelStore(string home, string user, HttpClient http, Acti
             try
             {
                 if (!File.Exists(item.Path)) continue;
-                if (await Valid(item.Path, p, token)) return item;
-                if (p == Whisper && !item.Owned && await Valid(item.Path, T3Whisper, token)) return item;
+                if (await Matches(item.Path, p, token)) return item;
+                if (p == Whisper && !item.Owned && await Matches(item.Path, T3Whisper, token)) return item;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
@@ -123,12 +147,25 @@ internal sealed class ModelStore(string home, string user, HttpClient http, Acti
         recycle(path);
     }
 
-    public async Task Install(Pack p, IProgress<long> progress, CancellationToken token)
+    public bool HasLocalCopy(Pack p) => File.Exists(Target(p));
+
+    async Task CheckRepair(Pack p, CancellationToken token)
+    {
+        CheckFolder();
+        var path = Target(p);
+        if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint) || await Valid(path, p, token))
+            throw new IOException("Model changed or linked. Rescan before repairing.");
+    }
+
+    internal TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(90);
+
+    public async Task Install(Pack p, IProgress<long> progress, CancellationToken token, bool repair = false)
     {
         CheckFolder();
         Directory.CreateDirectory(Models);
         var path = Target(p);
-        if (File.Exists(path)) throw new IOException("Existing copy differs. Check the PocketMic models folder.");
+        if (repair) await CheckRepair(p, token);
+        else if (File.Exists(path)) throw new IOException("A local copy exists. Rescan to check it.");
         // Resume only our own temporary file. Never overwrite another install or an external cache.
         var partial = path + ".pocketmic-part";
         if (File.Exists(partial) && File.GetAttributes(partial).HasFlag(FileAttributes.ReparsePoint))
@@ -154,8 +191,13 @@ internal sealed class ModelStore(string home, string user, HttpClient http, Acti
                 long before = file.Position;
                 using var input = await response.Content.ReadAsStreamAsync(token);
                 int count;
-                while ((count = await input.ReadAsync(buffer, token)) > 0)
+                using var stall = CancellationTokenSource.CreateLinkedTokenSource(token);
+                while (true)
                 {
+                    stall.CancelAfter(StallTimeout);
+                    count = await input.ReadAsync(buffer, stall.Token);
+                    stall.CancelAfter(Timeout.InfiniteTimeSpan);
+                    if (count == 0) break;
                     if (file.Position + count > p.Bytes) throw new IOException("Unexpected model size.");
                     await file.WriteAsync(buffer.AsMemory(0, count), token);
                     progress.Report(file.Position);
@@ -169,6 +211,13 @@ internal sealed class ModelStore(string home, string user, HttpClient http, Acti
             throw new IOException("Checksum mismatch. Unverified download isolated.");
         }
         token.ThrowIfCancellationRequested();
-        File.Move(partial, path);
+        if (repair)
+        {
+            await CheckRepair(p, token);
+            token.ThrowIfCancellationRequested();
+            File.Replace(partial, path, path + ".backup-" + Guid.NewGuid().ToString("N"));
+        }
+        else File.Move(partial, path);
+        verified.TryRemove(path, out _);
     }
 }

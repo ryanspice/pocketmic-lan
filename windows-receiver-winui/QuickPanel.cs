@@ -18,32 +18,32 @@ public sealed partial class MainWindow
     private long _dismissed = -1000;
     private Action? _syncQuick;
     private ToggleSwitch? _quickReceiver;
-    private DispatcherTimer? _trayClick;
 
-    private void DismissQuickPanel()
+    private void DismissQuickPanel() => _quick?.AppWindow.Hide();
+
+    private void PrepareQuickPanel()
     {
-        _trayClick?.Stop();
-        _quick?.AppWindow.Hide();
+        if (_closed || _exiting || _quick != null) return;
+        _quick = CreateQuickPanel();
+        _syncQuick!();
+        PositionQuickPanel(_quick);
     }
 
-    private void QueueTrayClick()
+    private void TrayClick()
     {
         if (_closed || _exiting) return;
-        if (_quick?.AppWindow.IsVisible == true) { DismissQuickPanel(); return; }
-        // The shell can deactivate the popup before delivering the same click.
-        if (Environment.TickCount64 - _dismissed < 300) return;
-        if (_trayClick is null)
-        {
-            _trayClick = new DispatcherTimer();
-            _trayClick.Tick += (_, _) =>
-            {
-                _trayClick.Stop();
-                ToggleQuickPanel();
-            };
-        }
-        _trayClick.Stop();
-        _trayClick.Interval = TimeSpan.FromMilliseconds(Forms.SystemInformation.DoubleClickTime);
-        _trayClick.Start();
+        // A click on the tray can deactivate the flyout before the shell delivers MouseClick.
+        if (Environment.TickCount64 - _dismissed < 120) return;
+        ToggleQuickPanel();
+    }
+
+    private Button SettingsButton()
+    {
+        var button = new Button { Content = Decoration("\uE713", 17), Padding = new Thickness(9) };
+        AutomationProperties.SetName(button, "Advanced settings");
+        ToolTipService.SetToolTip(button, "Advanced settings");
+        button.Click += (_, _) => ShowSettings();
+        return button;
     }
 
     private static Grid Row(UIElement left, FrameworkElement center, FrameworkElement? right = null)
@@ -63,7 +63,7 @@ public sealed partial class MainWindow
         return grid;
     }
 
-    private static Grid Identity(TextBlock heading, TextBlock detail)
+    private static Grid Identity(TextBlock heading, TextBlock detail, FrameworkElement? action = null)
     {
         heading.Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"];
         var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
@@ -76,7 +76,7 @@ public sealed partial class MainWindow
                 Style = (Style)Application.Current.Resources["MicGlyph"] }
         };
         AutomationProperties.SetAccessibilityView(badge, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
-        return Row(badge, labels);
+        return Row(badge, labels, action);
     }
 
     private static Grid SwitchRow(string glyph, string label, ToggleSwitch toggle, TextBlock? detail = null)
@@ -173,10 +173,23 @@ public sealed partial class MainWindow
         if (_quick?.AppWindow.IsVisible == true) { _quick.AppWindow.Hide(); return; }
         _quick ??= CreateQuickPanel();
         _syncQuick!();
-        var window = _quick.AppWindow;
+        PositionQuickPanel(_quick);
+        _quick.AppWindow.Show();
+        _quick.Activate();
+        SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(_quick));
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_closed && _quick?.AppWindow.IsVisible == true)
+                _quickReceiver?.Focus(FocusState.Programmatic);
+        });
+    }
+
+    private static void PositionQuickPanel(Window panel)
+    {
+        var window = panel.AppWindow;
         var screen = NotificationScreen();
         var area = screen.WorkingArea;
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(_quick);
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(panel);
         // Only re-anchor when the shell moves displays. Avoid collapsing and
         // rebuilding the composition surface every time the panel reopens.
         if (Forms.Screen.FromHandle(hwnd).DeviceName != screen.DeviceName)
@@ -185,25 +198,15 @@ public sealed partial class MainWindow
         int Dip(int value) => (int)Math.Round(value * scale);
         int pad = Dip(10);
         int width = Math.Min(Dip(376), area.Width - 2 * pad);
-#if POCKETMIC_PREVIEW
-        int height = Math.Min(Dip(440), area.Height - 2 * pad);
-#else
-        int height = Math.Min(Dip(394), area.Height - 2 * pad);
-#endif
+        var body = (StackPanel)((ScrollViewer)panel.Content).Content;
+        body.Measure(new Windows.Foundation.Size(Math.Max(1, width / scale - 16), double.PositiveInfinity));
+        int height = Math.Min(Dip((int)Math.Ceiling(body.DesiredSize.Height) + 10), area.Height - 2 * pad);
         int x = area.Left > screen.Bounds.Left ? area.Left + pad : area.Right - pad - width;
         int y = area.Top > screen.Bounds.Top ? area.Top + pad : area.Bottom - pad - height;
         var position = window.Position;
         var size = window.Size;
         if (position.X != x || position.Y != y || size.Width != width || size.Height != height)
             window.MoveAndResize(new RectInt32(x, y, width, height));
-        window.Show();
-        _quick.Activate();
-        SetForegroundWindow(hwnd);
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            if (!_closed && _quick?.AppWindow.IsVisible == true)
-                _quickReceiver?.Focus(FocusState.Programmatic);
-        });
     }
 
     private Window CreateQuickPanel()
@@ -218,7 +221,11 @@ public sealed partial class MainWindow
         ApplyFrame(panel);
         var body = new StackPanel { Padding = new Thickness(16), Spacing = 8 };
         var status = Text("", caption: true);
-        body.Children.Add(Identity(Text("PocketMic"), status));
+        body.Children.Add(Identity(Text("PocketMic"), status, SettingsButton()));
+        var alert = new InfoBar { IsClosable = true };
+        AutomationProperties.SetLiveSetting(status, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        AutomationProperties.SetLiveSetting(alert, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        body.Children.Add(alert);
         var receiver = _quickReceiver = new ToggleSwitch();
         receiver.Loaded += (_, _) =>
         {
@@ -235,41 +242,62 @@ public sealed partial class MainWindow
             label.TextTrimming = TextTrimming.CharacterEllipsis;
             ToolTipService.SetToolTip(label, new ToolTip { Content = label.Text });
         }
-        body.Children.Add(Card(SwitchRow("\uE720", "Receiver", receiver, output)));
-        body.Children.Add(Card(SwitchRow("\uE767", "Listen through speakers", monitor, speakers)));
+        var audio = new StackPanel { Spacing = 10 };
+        audio.Children.Add(SwitchRow("\uE720", "Receiver", receiver, output));
+        audio.Children.Add(SwitchRow("\uE767", "Listen through speakers", monitor, speakers));
+        body.Children.Add(Card(audio));
         var effects = new StackPanel { Spacing = 4 };
         effects.Children.Add(SwitchRow("\uE9D9", "Voice enhancement", voice, preset));
         var strength = new Slider { Minimum = 0, Maximum = 100, StepFrequency = 1 };
         AutomationProperties.SetName(strength, "Desktop voice strength");
         effects.Children.Add(strength);
         body.Children.Add(Card(effects));
-        var pair = Command("Pair phone", "\uED14");
-        var open = Command("Open PocketMic", "\uE8A7");
-#if POCKETMIC_PREVIEW
-        body.Children.Add(DictationButton());
+        var open = Command("Open app", "\uE8A7");
+#if POCKETMIC_DICTATION
+        ToolTipService.SetToolTip(open, "Open PocketMic");
+        body.Children.Add(QuickDictationControls(open));
+#else
+        body.Children.Add(open);
 #endif
-        body.Children.Add(ActionPair(pair, open));
         var scroll = new ScrollViewer { Content = body };
         panel.Content = scroll;
+        body.SizeChanged += (_, _) =>
+        {
+            if (!_closed && panel.AppWindow.IsVisible)
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (!_closed && _quick == panel && panel.AppWindow.IsVisible) PositionQuickPanel(panel);
+                });
+        };
         static void Caption(TextBlock label, string value)
         {
             if (label.Text == value) return;
             label.Text = value;
+            AutomationProperties.SetName(label, value);
             ((ToolTip)ToolTipService.GetToolTip(label)).Content = value;
         }
         bool syncing = false;
+        alert.CloseButtonClick += (_, _) => _notice.IsOpen = false;
         void Sync()
         {
             syncing = true;
             try
             {
-                Caption(status, _notice.IsOpen ? $"{_status.Text} · {_notice.Title}" : _status.Text);
+                Caption(status, _status.Text);
+                if (_notice.IsOpen)
+                {
+                    alert.Title = _notice.Title;
+                    alert.Message = _notice.Message;
+                    alert.Severity = _notice.Severity;
+                }
+                alert.IsOpen = _notice.IsOpen;
                 receiver.IsOn = _engine.IsRunning;
                 receiver.IsEnabled = _start.IsEnabled;
-                Caption(output, _output.SelectedItem?.ToString() ?? "");
-                Caption(speakers, _monitorOutput.SelectedItem?.ToString() ?? "");
+                Caption(output, _output.SelectedItem?.ToString() ?? "Select a playback output");
+                Caption(speakers, _monitorOutput.SelectedItem?.ToString() ?? "Select speakers");
                 monitor.IsOn = _monitor.IsOn;
-                voice.IsOn = strength.IsEnabled = _voice.IsOn;
+                voice.IsOn = _voice.IsOn;
+                strength.Visibility = voice.IsOn ? Visibility.Visible : Visibility.Collapsed;
                 strength.Value = _strength.Value;
                 Caption(preset, !voice.IsOn ? "Off" :
                     _voiceDetails.Text.StartsWith("Custom", StringComparison.Ordinal)
@@ -288,7 +316,6 @@ public sealed partial class MainWindow
         monitor.Toggled += (_, _) => { if (!syncing) { _monitor.IsOn = monitor.IsOn; Sync(); } };
         voice.Toggled += (_, _) => { if (!syncing) { _voice.IsOn = voice.IsOn; Sync(); } };
         strength.ValueChanged += (_, _) => { if (!syncing) { _strength.Value = strength.Value; Sync(); } };
-        pair.Click += async (_, _) => { ShowReceiver(); await ShowQrAsync(); };
         open.Click += (_, _) => ShowReceiver();
         // Coalesce changes from the engine and main window after rollback handlers finish.
         bool pending = false;
@@ -304,6 +331,7 @@ public sealed partial class MainWindow
         var watched = new (DependencyObject Control, DependencyProperty Property)[]
         {
             (_status, TextBlock.TextProperty), (_notice, InfoBar.IsOpenProperty), (_notice, InfoBar.TitleProperty),
+            (_notice, InfoBar.MessageProperty), (_notice, InfoBar.SeverityProperty),
             (_start, Control.IsEnabledProperty), (_start, ContentControl.ContentProperty),
             (_output, ComboBox.SelectedItemProperty), (_monitorOutput, ComboBox.SelectedItemProperty),
             (_monitor, ToggleSwitch.IsOnProperty), (_voice, ToggleSwitch.IsOnProperty),

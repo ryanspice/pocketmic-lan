@@ -14,13 +14,8 @@ android {
         applicationId = "com.canopydigital.pocketmic"
         minSdk = 26
         targetSdk = 36
-        // Preserve published cross-platform identity. Opt in for the Android-only integration candidate.
-        versionCode = 10700
-        versionName = "0.1.7"
-        if (providers.gradleProperty("shadeControlCandidate").orNull == "true") {
-            versionCode = 10800
-            versionName = "0.1.8"
-        }
+        versionCode = 20100
+        versionName = "0.2.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

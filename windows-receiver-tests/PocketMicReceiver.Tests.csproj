@@ -26,4 +26,5 @@
     <ProjectReference Include="..\windows-receiver-core\PocketMicReceiver.Core.csproj" />
     <Compile Include="..\windows-receiver\MicaForm.cs" Link="UI\MicaForm.cs" />
   </ItemGroup>
+  <Import Project="../scripts/PocketMicPreview.props" />
 </Project>

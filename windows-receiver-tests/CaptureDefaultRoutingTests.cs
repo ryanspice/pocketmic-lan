@@ -15,6 +15,17 @@ public sealed class CaptureDefaultRoutingTests
     }
 
     [Fact]
+    public void WinMmTruncationRequiresOneActiveRenderBeforeExactCaptureMatching()
+    {
+        const string full = "CABLE Input (VB-Audio Virtual Cable)";
+        var shortName = full[..31];
+        Assert.Equal(full, CaptureEndpointMatcher.ResolveWaveOutName(shortName, [full]));
+        Assert.Null(CaptureEndpointMatcher.ResolveWaveOutName(shortName, []));
+        Assert.Null(CaptureEndpointMatcher.ResolveWaveOutName(shortName, [full, full + " 2"]));
+        Assert.Equal("CABLE Input", CaptureEndpointMatcher.ResolveWaveOutName("CABLE Input", [full]));
+    }
+
+    [Fact]
     public void MatcherDoesNotGuessFromGenericVirtualCableNames()
     {
         Assert.Null(CaptureEndpointMatcher.ExpectedCaptureName("Some Virtual Cable"));
@@ -111,6 +122,44 @@ public sealed class CaptureDefaultRoutingTests
 
         Assert.Null(route);
         Assert.Contains("cannot safely save and restore", error);
+        Assert.Empty(access.SetCalls);
+    }
+
+    [Fact]
+    public void RecoveredRouteRequiresConsentAndPreservesNewAssignments()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"pocketmic-{Guid.NewGuid():N}.json");
+        var access = new FakeAccess("desk", "webcam", "headset");
+        var first = new CaptureDefaultRouting(access, file);
+        Assert.True(first.TryRouteTo("cable", out _, out _));
+        var next = new CaptureDefaultRouting(access, file);
+        var recovered = Assert.IsType<CaptureDefaultRoute>(next.Recover());
+        Assert.True(recovered.Recovered);
+        access.Values[CaptureDeviceRole.Communications] = "bluetooth";
+        Assert.True(next.TryRestore(recovered, true, out _));
+        Assert.Equal(new[] { "cable", "cable", "bluetooth" }, access.ValuesInRoleOrder);
+        Assert.NotNull(next.Recover());
+        Assert.True(next.TryRestore(recovered, false, out _));
+        Assert.Equal(new[] { "desk", "webcam", "bluetooth" }, access.ValuesInRoleOrder);
+        Assert.Equal("null", File.ReadAllText(file));
+        Assert.Null(next.Recover());
+    }
+
+    [Fact]
+    public void AlreadyAssignedCableIsNotARecoverableSnapshot()
+    {
+        var access = new FakeAccess("cable", "cable", "cable");
+        Assert.False(new CaptureDefaultRouting(access).TryRouteTo("cable", out var route, out _));
+        Assert.Null(route);
+        Assert.Empty(access.SetCalls);
+    }
+
+    [Fact]
+    public void UnwritableRecoveryPathBlocksRouteBeforeChangingWindows()
+    {
+        var access = new FakeAccess("desk", "webcam", "headset");
+        var file = Path.Combine(typeof(CaptureDefaultRouting).Assembly.Location, "route.json");
+        Assert.False(new CaptureDefaultRouting(access, file).TryRouteTo("cable", out _, out _));
         Assert.Empty(access.SetCalls);
     }
 

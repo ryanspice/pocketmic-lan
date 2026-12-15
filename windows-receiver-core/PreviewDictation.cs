@@ -1,11 +1,15 @@
-#if POCKETMIC_PREVIEW
+#if POCKETMIC_DICTATION
 using System.Diagnostics;
 
 namespace PocketMicReceiver;
 
 public static class PreviewDictation
 {
-    public const string Title = "PocketMic 0.2.0 · Local Preview";
+#if POCKETMIC_PREVIEW
+    public const string Title = "PocketMic 0.2.1 · Local Preview";
+#else
+    public const string Title = "PocketMic 0.2.1";
+#endif
 
     public static bool TryOpen(bool modern)
     {

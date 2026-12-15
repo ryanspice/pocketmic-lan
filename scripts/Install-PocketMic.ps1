@@ -1,6 +1,7 @@
 param(
     [string] $SourceDirectory = $PSScriptRoot,
-    [switch] $NoLaunch
+    [switch] $NoLaunch,
+    [switch] $ManualStart
 )
 
 # Per-user install/update. Keep settings and a timestamped copy of the previous install.
@@ -79,13 +80,13 @@ foreach ($process in @(Get-Process PocketMicReceiver,PocketMicReceiver.WinUI -Er
     # An unrelated same-named process may be owned by another user or exit during enumeration.
     try { $processPath = $process.Path } catch { continue }
     if ($processPath -eq $executable -or $processPath -eq (Join-Path $destination 'modern\PocketMicReceiver.WinUI.exe')) {
-        if ($gracefulExitRequested -and $process.WaitForExit(6000)) { continue }
+        if ($gracefulExitRequested) {
+            if ($process.WaitForExit(6000)) { continue }
+            throw 'PocketMic is still open. Save any transcript, exit from the tray, then retry.'
+        }
         $null = $process.CloseMainWindow()
         if (-not $process.WaitForExit(3000)) {
-            $process.Kill()
-            if (-not $process.WaitForExit(5000)) {
-                throw 'The running PocketMic receiver could not be stopped. The existing installation has not been changed.'
-            }
+            throw 'The running PocketMic receiver could not be stopped. Exit PocketMic and retry.'
         }
     }
 }
@@ -132,4 +133,17 @@ Write-Host "Installed PocketMic $((Get-Item -LiteralPath $executable).VersionInf
 Write-Host "Location: $destination"
 if ($backup) { Write-Host "Previous version preserved: $backup" }
 Write-Host 'Pairing and audio settings have been preserved.'
+if ($ManualStart) {
+    $settings = Join-Path $env:APPDATA 'PocketMic\receiver.json'
+    if (Test-Path -LiteralPath $settings) {
+        $json = [IO.File]::ReadAllText($settings)
+        $null = ConvertFrom-Json -InputObject $json
+        $manual = $json -replace '("AutoListen"\s*:\s*)true', '${1}false'
+        if ($manual -cne $json) {
+            $temp = "$settings.$([Guid]::NewGuid().ToString('N')).tmp"
+            [IO.File]::WriteAllText($temp, $manual)
+            [IO.File]::Replace($temp, $settings, "$temp.backup")
+        }
+    }
+}
 if (-not $NoLaunch) { Start-Process -FilePath $executable -ArgumentList '--show' }

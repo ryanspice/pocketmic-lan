@@ -1,20 +1,21 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text.Json;
-using System.Threading.Channels;
 using NAudio.CoreAudioApi;
-using NAudio.Wave;
-#if POCKETMIC_PREVIEW
+#if POCKETMIC_DICTATION
 using PocketMicReceiver;
 #endif
 
 internal sealed class Dictation : Form
 {
+#if POCKETMIC_PREVIEW
+    const string ActivationName = "PocketMic.Dictation.LocalPreview";
+#else
+    const string ActivationName = "PocketMic.Dictation";
+#endif
     [STAThread]
     static void Main()
     {
         ApplicationConfiguration.Initialize();
-#if POCKETMIC_PREVIEW
+#if POCKETMIC_DICTATION
         // Queue SHOW even during startup, before the main form has a handle.
         using var ui = new WindowsFormsSynchronizationContext();
         Dictation? window = null;
@@ -25,7 +26,7 @@ internal sealed class Dictation : Form
                 window.WindowState = FormWindowState.Normal;
             var target = window.OwnedForms.FirstOrDefault(form => form.Visible && form.Modal) ?? window;
             target.Activate();
-        }, null), applicationId: "PocketMic.Dictation.LocalPreview").GetAwaiter().GetResult();
+        }, null), applicationId: ActivationName).GetAwaiter().GetResult();
         if (result.Status == ReceiverActivationStatus.ExistingUnresponsive)
             MessageBox.Show("PocketMic Dictation did not respond. Check the existing window and try again.");
         if (result.Status != ReceiverActivationStatus.Primary) return;
@@ -68,13 +69,14 @@ internal sealed class Dictation : Form
         status.Text = "Ready · Microphone off";
     }
     CancellationTokenSource? session;
-    WasapiCapture? capture;
+    Action? capture;
     bool stopping;
+    bool cancelledByUser;
 
     public Dictation()
     {
 #if POCKETMIC_PREVIEW
-        Text = "PocketMic Dictation · 0.2.0 Local Preview";
+        Text = $"PocketMic Dictation · {typeof(Dictation).Assembly.GetName().Version!.ToString(3)} Local Preview";
 #else
         Text = "PocketMic Dictation · Model library";
 #endif
@@ -92,11 +94,20 @@ internal sealed class Dictation : Form
             "English · Whisper Large v3 Turbo", "Deutsch · Whisper Large v3 Turbo", "Manage models…"]);
         // Keep German Whisper selected even on first use. Missing files open the
         // model manager on Start, without downloading or changing engines silently.
-        language.SelectedIndex = 3;
+        language.SelectedIndex = RecognitionPreference.Read(RecognitionPreference.FilePath);
         previous = language.SelectedIndex;
         language.SelectedIndexChanged += (_, _) =>
         {
-            if (language.SelectedIndex != 4) { previous = language.SelectedIndex; return; }
+            if (language.SelectedIndex != 4)
+            {
+                if (previous != language.SelectedIndex && language.SelectedIndex >= 0)
+                {
+                    previous = language.SelectedIndex;
+                    if (!RecognitionPreference.Save(RecognitionPreference.FilePath, previous))
+                        status.Text = "Model selected · Could not save preference";
+                }
+                return;
+            }
             language.SelectedIndex = previous;
             BeginInvoke(Manage);
         };
@@ -111,13 +122,30 @@ internal sealed class Dictation : Form
         grid.Controls.Add(status);
         grid.Controls.Add(transcript);
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
-        actions.Controls.AddRange([start, cancel, copy, clear]);
+        var save = new Button { Text = "Save as…", Width = 94, Height = 38, Enabled = false };
+        transcript.TextChanged += (_, _) => save.Enabled = copy.Enabled = transcript.TextLength > 0;
+        copy.Enabled = false;
+        save.Click += (_, _) =>
+        {
+            using var dialog = new SaveFileDialog { Filter = "Text document (*.txt)|*.txt",
+                FileName = $"PocketMic-{DateTime.Now:yyyy-MM-dd-HHmm}.txt", DefaultExt = "txt" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            try { File.WriteAllText(dialog.FileName, transcript.Text); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            { MessageBox.Show(this, "Could not save. Choose another location or copy the text."); }
+        };
+        actions.Controls.AddRange([start, cancel, copy, save, clear]);
         grid.Controls.Add(actions);
         grid.Controls.Add(shortcut);
         Controls.Add(grid);
         start.Click += (_, _) => Toggle();
-        cancel.Click += (_, _) => session?.Cancel();
-        clear.Click += (_, _) => transcript.Clear();
+        cancel.Click += (_, _) => { cancelledByUser = true; session?.Cancel(); };
+        clear.Click += (_, _) =>
+        {
+            if (transcript.TextLength > 0 && MessageBox.Show(this, "Clear all text in this window?",
+                "Clear transcript", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2) == DialogResult.Yes) transcript.Clear();
+        };
         copy.Click += (_, _) =>
         {
             if (transcript.TextLength == 0) return;
@@ -133,8 +161,16 @@ internal sealed class Dictation : Form
                 MessageBox.Show(this, "Shortcut already in use.");
             }
         };
-        FormClosing += (_, _) =>
+        FormClosing += (_, e) =>
         {
+            if (e.CloseReason == CloseReason.UserClosing && (session != null || transcript.TextLength > 0) &&
+                MessageBox.Show(this, "Close dictation and discard any pending audio and text in this window?",
+                    "Close dictation?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
             if (shortcut.Checked) UnregisterHotKey(Handle, 1);
             session?.Cancel();
         };
@@ -146,17 +182,6 @@ internal sealed class Dictation : Form
         base.WndProc(ref m);
     }
 
-    static MMDevice Cable()
-    {
-        using var devices = new MMDeviceEnumerator();
-        var matches = devices.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active)
-            .Where(d => d.FriendlyName.StartsWith("CABLE Output (VB-Audio Virtual Cable)", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        if (matches.Count == 1) return matches[0];
-        foreach (var device in matches) device.Dispose();
-        throw new InvalidOperationException("Expected one active VB-Audio CABLE Output. No other microphone was opened.");
-    }
-
     async void Toggle()
     {
         if (session != null)
@@ -164,13 +189,19 @@ internal sealed class Dictation : Form
             if (capture == null || stopping) return;
             stopping = true;
             start.Enabled = false;
+            cancel.Enabled = false;
             status.Text = "Finishing the last phrase…";
-            session.CancelAfter(TimeSpan.FromSeconds(30));
-            try { capture.StopRecording(); }
+            session.CancelAfter(TimeSpan.FromSeconds(60));
+            try { capture(); }
             catch (InvalidOperationException) { session.Cancel(); }
             return;
         }
-        using var owner = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        cancelledByUser = false;
+        using var owner = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        void Report(string message)
+        {
+            if (!IsDisposed && !Disposing) status.Text = message;
+        }
         session = owner;
         start.Enabled = clear.Enabled = language.Enabled = manage.Enabled = false;
         cancel.Enabled = true;
@@ -189,108 +220,40 @@ internal sealed class Dictation : Form
                 missing = true;
                 return;
             }
-            using var cable = Cable();
-            await Run(cable, owner, speech, detector.Path);
-            status.Text = "Stopped · Microphone off";
+            // Give cold Vulkan shader compilation its own budget after model verification.
+            owner.CancelAfter(TimeSpan.FromSeconds(language.SelectedIndex >= 2 ? 180 : 60));
+            var mode = RecognitionPreference.Mode(language.SelectedIndex);
+            await DictationCapture.Run(AppContext.BaseDirectory, mode, owner, speech, detector.Path, input =>
+            {
+                capture = input;
+                start.Text = "Stop";
+                start.Enabled = true;
+                Report($"Listening · CABLE Output · Model source: {speech.Source}");
+            }, text => transcript.AppendText((transcript.TextLength == 0 ? "" : Environment.NewLine) + text),
+                () => stopping);
+            Report("Stopped · Microphone off");
         }
-        catch (OperationCanceledException) { status.Text = "Cancelled or timed out · Pending audio discarded"; }
-        catch (InvalidOperationException ex) { status.Text = ex.Message; }
-        catch (Exception) { status.Text = "Stopped · Check Node.js, speech dependencies and VB-Cable."; }
+        catch (OperationCanceledException)
+        {
+            Report(cancelledByUser ? "Cancelled · Pending audio discarded" :
+                stopping ? "Stop timed out · Pending audio discarded" :
+                "Model startup timed out · Check the selected model and retry.");
+        }
+        catch (InvalidOperationException ex) { Report(ex.Message); }
+        catch (Exception) { Report("Stopped · Check Node.js, speech dependencies and VB-Cable."); }
         finally
         {
             capture = null;
             session = null;
             stopping = false;
-            start.Text = "Start";
-            start.Enabled = clear.Enabled = language.Enabled = manage.Enabled = true;
-            cancel.Enabled = false;
-            if (missing && !IsDisposed) Manage();
+            if (!IsDisposed && !Disposing)
+            {
+                start.Text = "Start";
+                start.Enabled = clear.Enabled = language.Enabled = manage.Enabled = true;
+                cancel.Enabled = false;
+                if (missing) Manage();
+            }
         }
     }
 
-    async Task Run(MMDevice cable, CancellationTokenSource owner, Found speech, string detector)
-    {
-        var token = owner.Token;
-        string mode = language.SelectedIndex switch
-        {
-            1 => "de", 2 => "whisper-en", 3 => "whisper-de", _ => "en"
-        };
-#if POCKETMIC_PREVIEW
-        var node = Path.Combine(AppContext.BaseDirectory, "node.exe");
-        if (!File.Exists(node) || !File.Exists(Path.Combine(AppContext.BaseDirectory, "worker.mjs")))
-            throw new InvalidOperationException("Missing bundled node.exe or worker.mjs. Restore the preview package.");
-#else
-        const string node = "node.exe";
-#endif
-        using var process = new Process { StartInfo = new ProcessStartInfo(node, $"worker.mjs {mode}")
-        {
-            WorkingDirectory = AppContext.BaseDirectory, UseShellExecute = false,
-            CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true,
-            RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8
-        }};
-        process.StartInfo.Environment["POCKETMIC_SPEECH_FILE"] = speech.Path;
-        process.StartInfo.Environment["POCKETMIC_VAD_FILE"] = detector;
-        using var input = new WasapiCapture(cable) { WaveFormat = new WaveFormat(16000, 16, 1) };
-        process.Start();
-        process.BeginErrorReadLine();
-        void Terminate()
-        {
-            try { if (!process.HasExited) process.Kill(); }
-            catch (InvalidOperationException) { }
-        }
-        using var registration = token.Register(Terminate);
-        // Never block a WASAPI callback on inference or pipe backpressure.
-        var queue = Channel.CreateBounded<byte[]>(40);
-        input.DataAvailable += (_, e) =>
-        {
-            if (!queue.Writer.TryWrite(e.Buffer.AsSpan(0, e.BytesRecorded).ToArray()))
-                queue.Writer.TryComplete(new InvalidOperationException("Speech engine fell behind. Start again."));
-        };
-        input.RecordingStopped += (_, e) => queue.Writer.TryComplete(e.Exception);
-        Task? writer = null;
-        try
-        {
-            while (await process.StandardOutput.ReadLineAsync(token) is string line)
-            {
-                token.ThrowIfCancellationRequested();
-                using var json = JsonDocument.Parse(line);
-                var msg = json.RootElement;
-                if (msg.TryGetProperty("error", out var error)) throw new InvalidOperationException(error.GetString());
-                if (msg.TryGetProperty("ready", out _))
-                {
-                    input.StartRecording();
-                    capture = input;
-                    owner.CancelAfter(Timeout.Infinite);
-                    start.Text = "Stop";
-                    start.Enabled = true;
-                    status.Text = $"Listening · CABLE Output · Model source: {speech.Source}";
-                    writer = Task.Run(async () =>
-                    {
-                        try
-                        {
-                            await foreach (var block in queue.Reader.ReadAllAsync(token))
-                                await process.StandardInput.BaseStream.WriteAsync(block, token);
-                            process.StandardInput.Close();
-                        }
-                        catch { Terminate(); throw; }
-                    });
-                }
-                if (msg.TryGetProperty("text", out var text))
-                    transcript.AppendText((transcript.TextLength == 0 ? "" : Environment.NewLine) + text.GetString());
-                if (msg.TryGetProperty("done", out _) && stopping) return;
-            }
-            token.ThrowIfCancellationRequested();
-            throw new InvalidOperationException("Speech worker stopped unexpectedly. Start to retry.");
-        }
-        finally
-        {
-            queue.Writer.TryComplete();
-            Terminate();
-            if (writer != null)
-            {
-                try { await writer; }
-                catch when (token.IsCancellationRequested) { }
-            }
-        }
-    }
 }

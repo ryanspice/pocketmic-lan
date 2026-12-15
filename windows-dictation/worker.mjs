@@ -38,8 +38,10 @@ async function main() {
   const backend = whisper ? 'vulkan' : 'cpu';
   const model = await TranscribeModel.load(speech, { backend });
   const silero = await TranscribeModel.load(detector, { backend: 'cpu' });
-  const asr = model.createSession({ nThreads: 3 });
-  const vad = silero.createVadSession({ nThreads: 1 });
+  const reusable = process.argv.includes('--reuse');
+  const live = process.argv.includes('--live');
+  let asr = model.createSession({ nThreads: 3 });
+  let vad = silero.createVadSession({ nThreads: 1 });
   const options = german ? { language: 'de' } : whisper ? { language: 'en' } : {};
   // First-use Vulkan shader compilation can exceed the live audio queue.
   // Warm up with synthetic silence before Windows starts capturing.
@@ -51,16 +53,23 @@ async function main() {
   const pause = german ? 44 : 20;
   const limit = whisper && german ? 900 : german ? 1000 : 625;
   let frames = [], voiced = 0, quiet = 0;
+  let nextPreview = 40, lastPreview = 0;
+  function audio() {
+    const pcm = new Float32Array(frames.length * 512);
+    frames.forEach((frame, i) => pcm.set(frame, i * 512));
+    return pcm;
+  }
   async function finish() {
     if (voiced >= 3) {
-      const pcm = new Float32Array(frames.length * 512);
-      frames.forEach((frame, i) => pcm.set(frame, i * 512));
+      const pcm = audio();
       const start = performance.now();
       const { text } = await asr.run(pcm, options);
       if (process.argv.includes('--benchmark'))
         send({ inferenceMs: Math.round(performance.now() - start), samples: pcm.length });
       if (text.trim()) send({ text: text.trim() });
     }
+    if (live) send({ preview: "" });
+    nextPreview = 40;
     frames = [];
     voiced = quiet = 0;
   }
@@ -76,27 +85,63 @@ async function main() {
     } else if (voiced) quiet++;
     else if (frames.length > lead) frames.shift();
     if (quiet >= pause || frames.length >= limit) await finish();
+    else if (live && !quiet && voiced >= nextPreview && performance.now() - lastPreview > 900) {
+      // Provisional results never enter the transcript. Back off on slower hardware.
+      const start = performance.now();
+      const { text } = await asr.run(audio(), options);
+      lastPreview = performance.now();
+      nextPreview = voiced + Math.max(40, Math.ceil((lastPreview - start) / 8));
+      send({ preview: text.trim() });
+    }
   }
 
   let rest = Buffer.alloc(0);
-  for await (const data of process.stdin) {
+  async function consume(data) {
     const bytes = Buffer.concat([rest, data]);
     let offset = 0;
     for (; offset + 1024 <= bytes.length; offset += 1024)
       await feed(bytes.subarray(offset, offset + 1024));
     rest = bytes.subarray(offset);
   }
-  if (rest.length) {
-    const last = Buffer.alloc(1024);
-    rest.copy(last);
-    await feed(last);
+  async function endSession() {
+    if (rest.length) {
+      const last = Buffer.alloc(1024);
+      rest.copy(last);
+      await feed(last);
+    }
+    rest = Buffer.alloc(0);
+    await finish();
+    vad.dispose();
+    asr.dispose();
+    send({ done: true });
   }
-  await finish();
-  vad.dispose();
-  asr.dispose();
+  // Reusable sessions use length-prefixed PCM. Zero is a boundary, never a
+  // magic PCM sequence. The classic companion still streams raw PCM to EOF.
+  let pending = Buffer.alloc(0);
+  for await (const data of process.stdin) {
+    if (!reusable) { await consume(data); continue; }
+    pending = Buffer.concat([pending, data]);
+    while (pending.length >= 4) {
+      const size = pending.readUInt32LE();
+      if (size > 480000 || size % 2) throw Error('Invalid PCM block');
+      if (pending.length < size + 4) break;
+      if (size) await consume(pending.subarray(4, 4 + size));
+      else {
+        await endSession();
+        asr = model.createSession({ nThreads: 3 });
+        vad = silero.createVadSession({ nThreads: 1 });
+        lastPreview = 0;
+        send({ ready: true });
+      }
+      pending = pending.subarray(4 + size);
+    }
+  }
+  // A reusable worker has no pending output after done. On host EOF, release
+  // the entire process rather than waiting on native Vulkan teardown.
+  if (reusable) { process.kill(process.pid, 'SIGKILL'); return; }
+  await endSession();
   silero.dispose();
   model.dispose();
-  send({ done: true });
 }
 
 main().catch(error => {

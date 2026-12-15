@@ -4,7 +4,7 @@
 
 `ShadeControlActivity` is exported only behind `com.canopydigital.pocketmic.permission.CONTROL`, a signature-level permission. The visible/resumed Activity accepts only desired `start` or `stop`; it never accepts receiver/key/configuration extras. Start uses the existing AppPrefs configuration and microphone permission. An already active session is retained, and missing permission/configuration opens the existing UI. The ordinary launcher and pmic pairing entry remain unchanged. Stop releases the existing service through Android's normal stop path.
 
-Build the separately versioned Android candidate using the existing wrapper and local JBR/SDK:
+The 0.2.0 working build includes these controls by default. The 0.1.8 command and receipts below describe the historical candidate only.
 
 ```powershell
 .\android\gradlew.bat -p android -PshadeControlCandidate=true --offline --no-daemon --max-workers=4 :app:testDebugUnitTest :app:lintDebug :app:assembleDebug

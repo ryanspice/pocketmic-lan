@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
+    <Version>0.2.1</Version>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -9,7 +10,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**</DefaultItemExcludes>
   </PropertyGroup>
   <Import Project="../scripts/PocketMicPreview.props" />
-  <ItemGroup Condition="'$(PocketMicPreview)' == 'true'">
+  <ItemGroup Condition="'$(PocketMicPreview)' == 'true' Or '$(PocketMicDictation)' == 'true'">
     <Compile Include="../windows-receiver-core/ReceiverActivation.cs" Link="ReceiverActivation.cs" />
   </ItemGroup>
   <ItemGroup>

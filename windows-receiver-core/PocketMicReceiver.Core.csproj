@@ -10,7 +10,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>PocketMicReceiver</RootNamespace>
     <AssemblyName>PocketMicReceiver.Core</AssemblyName>
-    <Version>0.1.7</Version>
+    <Version>0.2.1</Version>
   </PropertyGroup>
 
   <ItemGroup>

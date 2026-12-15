@@ -14,6 +14,80 @@ static async Task Reject(Func<Task> action)
 }
 var dir = Directory.CreateDirectory(Path.GetFullPath(Path.Combine(".ai", "evidence", "dictation",
     "store-" + Guid.NewGuid().ToString("N")))).FullName;
+var choicePath = Path.Combine(dir, "mode.txt");
+Check(RecognitionPreference.Read(choicePath) == 3, "German Whisper first run");
+for (int i = 0; i < 4; i++)
+    Check(RecognitionPreference.Save(choicePath, i) && RecognitionPreference.Read(choicePath) == i, $"restore model {i}");
+File.WriteAllText(choicePath, "unknown");
+Check(RecognitionPreference.Read(choicePath) == 3, "invalid preference fallback");
+
+async Task<double> PhoneTone(int hz)
+{
+    var queue = new SpeechBuffer();
+    var direct = new PhoneSpeechInput(queue, () => throw new Exception("unexpected overflow"));
+    var frame = new byte[960];
+    direct.Receive(new byte[959]);
+    Check(direct.LastFrame == 0, "ignore incomplete phone packet");
+    for (int packet = 0; packet < 100; packet++)
+    {
+        for (int i = 0; i < 480; i++)
+            BitConverter.TryWriteBytes(frame.AsSpan(i * 2), (short)(12000 * Math.Sin(2 * Math.PI * hz * (480 * packet + i) / 48000)));
+        direct.Receive(frame);
+        Array.Clear(frame);
+    }
+    direct.Stop();
+    direct.Receive(frame);
+    using var output = new MemoryStream();
+    await queue.Drain(output, CancellationToken.None);
+    Check(output.Length == 32000, "one second at 16 kHz, no audio after Stop");
+    var bytes = output.ToArray();
+    return Math.Sqrt(Enumerable.Range(160, 15840).Average(i => Math.Pow(BitConverter.ToInt16(bytes, i * 2), 2)));
+}
+Check(await PhoneTone(997) is > 8400 and < 8550, "speech band preserved across packet boundaries");
+Check(await PhoneTone(10500) < 5, "reject frequencies above speech Nyquist limit");
+var full = new SpeechBuffer();
+int overflowCount = 0;
+var phone = new PhoneSpeechInput(full, () => overflowCount++);
+for (int i = 0; i < 1510; i++) phone.Receive(new byte[960]);
+Check(full.Overflowed && overflowCount == 1, "phone overflow requests a single graceful stop");
+
+var composer = new SpeechComposer("pocket mike = PocketMic\nWinUI\nfoo = undo", true);
+string transcript = "";
+string Say(string words) { composer.Apply(words, transcript, out transcript); return transcript; }
+Check(Say("Pocket Mike.") == "PocketMic.", "custom spelling");
+Check(Say("Comma.") == "PocketMic," && Say("winui") == "PocketMic, WinUI", "punctuation and casing");
+Check(Say("Delete that!") == "PocketMic," && Say("Undo.") == "PocketMic, WinUI", "undo deletion");
+Check(Say("New paragraph.") == "PocketMic, WinUI\r\r" && Say("foo") == "PocketMic, WinUI\r\rundo", "paragraph and literal replacement");
+transcript = "manual";
+Check(Say("Undo") == "manual", "do not undo manual edits");
+Check(Say("please delete that") == "manual\rplease delete that", "ignore embedded commands");
+Check(Say("undo") == "manual", "undo removes only the session separator");
+Say("first"); Say("second"); Say("delete that");
+Check(Say("delete that") == "manual", "repeated deletion never restores words");
+Check(Say("undo") == "manual\rfirst", "undo most recent deletion");
+Check(Say("neuer Absatz.") == "manual\rfirst\r\r", "German paragraph command");
+var literal = new SpeechComposer("", false);
+Check(literal.Apply("undo", "", out _).Insert == "undo", "commands disabled");
+var framed = new SpeechBuffer();
+framed.Offer(new byte[]{1,2}); framed.Complete();
+using var framedResult = new MemoryStream();
+await framed.Drain(framedResult, default, true);
+Check(framedResult.ToArray().SequenceEqual(new byte[]{2,0,0,0,1,2,0,0,0,0}), "reusable worker boundary");
+
+var buffer = new SpeechBuffer();
+var samples = new byte[320];
+for (int i = 0; i < SpeechBuffer.Capacity / samples.Length; i++)
+{
+    samples[0] = (byte)i;
+    buffer.Offer(samples);
+}
+Check(!buffer.Overflowed, "15 seconds of short WASAPI chunks fit");
+buffer.Offer(samples);
+buffer.Offer(samples);
+Check(buffer.Overflowed, "overflow stops accepting capture");
+using var sink = new MemoryStream();
+await buffer.Drain(sink, CancellationToken.None);
+Check(sink.Length == SpeechBuffer.Capacity && sink.GetBuffer()[320] == 1, "overflow drains pending audio intact");
 Environment.SetEnvironmentVariable("POCKETMIC_MODELS", null);
 Environment.SetEnvironmentVariable("HF_HUB_CACHE", Path.Combine(dir, "hub"));
 var data = "a small deterministic model fixture"u8.ToArray();
@@ -44,6 +118,21 @@ File.WriteAllBytes(target, new byte[data.Length]);
 await Reject(() => store.Remove(pack, token));
 await Reject(() => store.Install(pack, progress, token));
 Check(recycled == null && (await store.Find(pack, token))?.Path == file, "invalid local copy protected and skipped");
+await Reject(() => store.Install(pack with { Hash = new string('1', 64) }, progress, token, repair: true));
+Check(File.ReadAllBytes(target).SequenceEqual(new byte[data.Length]), "failed repair retains original");
+await store.Install(pack, progress, token, repair: true);
+Check(File.ReadAllBytes(Directory.GetFiles(Path.GetDirectoryName(target)!, "fixture.gguf.backup-*").Single())
+    .SequenceEqual(new byte[data.Length]) && File.ReadAllBytes(target).SequenceEqual(data), "verified repair preserves backup");
+await Reject(() => store.Install(pack, progress, token, repair: true));
+Check((await store.Find(pack, token))?.Owned == true && (await store.Find(pack, token))?.Owned == true, "repeat discovery");
+File.WriteAllBytes(target, new byte[data.Length]);
+File.SetLastWriteTimeUtc(target, DateTime.UtcNow.AddSeconds(-30));
+Check((await store.Find(pack, token))?.Path == file, "same-size change invalidates cached discovery");
+using var stalledClient = new HttpClient(new Stalled());
+var slow = new ModelStore(dir, dir, stalledClient, _ => throw new Exception()) { StallTimeout = TimeSpan.FromMilliseconds(100) };
+var stuck = pack with { FileName = "stuck.gguf" };
+try { await slow.Install(stuck, progress, token); throw new Exception("Expected timeout"); }
+catch (OperationCanceledException) { Check(!token.IsCancellationRequested && !slow.HasLocalCopy(stuck), "stalled download distinct from user cancel"); }
 var install = pack with { FileName = "resume.gguf" };
 var path = Path.Combine(dir, "models", install.FileName);
 File.WriteAllBytes(path + ".pocketmic-part", data[..5]);
@@ -89,5 +178,19 @@ sealed class Fixture(byte[] bytes) : HttpMessageHandler
         var result = new HttpResponseMessage(HttpStatusCode.PartialContent) { Content = new ByteArrayContent(bytes[Offset..]) };
         result.Content.Headers.ContentRange = new(Offset, bytes.Length - 1, bytes.Length);
         return Task.FromResult(result);
+    }
+}
+
+sealed class Stalled : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new Blocked()) });
+}
+sealed class Blocked : MemoryStream
+{
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+        return 0;
     }
 }

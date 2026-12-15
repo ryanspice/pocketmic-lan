@@ -75,6 +75,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -84,9 +86,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         incomingPairing = intent.dataString?.let(::parseQrPairingData)
+        val startState = ViewModelProvider(this)[MicStartState::class.java]
         setContent {
             PocketMicTheme {
-                PocketMicScreen(incomingPairing) {
+                PocketMicScreen(startState, incomingPairing) {
                     incomingPairing = null
                     intent.data = null
                 }
@@ -140,8 +143,31 @@ private fun PocketMicTheme(content: @Composable () -> Unit) {
     )
 }
 
+// Keep key material in memory across rotation. Process death cancels any unconfirmed start.
+internal class MicStartState : ViewModel() {
+    class Request(val config: MicConfig, val peerName: String)
+
+    var editedKey by mutableStateOf<String?>(null)
+    var pending by mutableStateOf<Request?>(null)
+        private set
+
+    fun prompt(config: MicConfig, peerName: String) {
+        pending = Request(config, peerName)
+    }
+
+    fun cancel() {
+        pending = null
+    }
+
+    fun confirm(start: (MicConfig, String) -> Unit) {
+        val request = pending ?: return
+        pending = null
+        start(request.config, request.peerName)
+    }
+}
+
 @Composable
-private fun PocketMicScreen(incomingPairing: QrPairingData? = null, onPairingLinkHandled: () -> Unit = {}) {
+private fun PocketMicScreen(startState: MicStartState, incomingPairing: QrPairingData?, onPairingLinkHandled: () -> Unit) {
     val context = LocalContext.current
     val initial = remember { AppPrefs.load(context) }
     val initialUi = remember { AppPrefs.loadUi(context) }
@@ -153,7 +179,7 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, onPairingLin
 
     var host by rememberSaveable { mutableStateOf(initial.host) }
     var portText by rememberSaveable { mutableStateOf(initial.port.toString()) }
-    var pairingKey by rememberSaveable { mutableStateOf(initial.pairingKey) }
+    val pairingKey = startState.editedKey ?: initial.pairingKey
     var captureModeWire by rememberSaveable { mutableStateOf(initial.captureMode.wireValue) }
     var gain by rememberSaveable { mutableStateOf(initial.gain) }
     var codecWire by rememberSaveable { mutableStateOf(initial.codec.wireValue) }
@@ -163,9 +189,6 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, onPairingLin
     var showInfo by rememberSaveable { mutableStateOf(false) }
     var showDiagnostics by rememberSaveable { mutableStateOf(false) }
     var showQrScanner by rememberSaveable { mutableStateOf(false) }
-    var showBatteryDialog by rememberSaveable { mutableStateOf(false) }
-    var pendingConfig by remember { mutableStateOf<MicConfig?>(null) }
-    var pendingPeerName by rememberSaveable { mutableStateOf("") }
     var dsp by remember { mutableStateOf(AppPrefs.loadDsp(context)) }
 
     val captureMode = CaptureMode.fromWireValue(captureModeWire)
@@ -180,7 +203,7 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, onPairingLin
     fun applyPairing(data: QrPairingData) {
         host = data.host
         portText = data.port.toString()
-        pairingKey = data.pairingKey
+        startState.editedKey = data.pairingKey
         autoConnect = false
         AppPrefs.saveAutoConnect(context, false)
         showQrScanner = false
@@ -345,9 +368,7 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, onPairingLin
             val pm = context.getSystemService(PowerManager::class.java)
             val exempt = pm?.isIgnoringBatteryOptimizations(context.packageName) == true
             if (!exempt) {
-                pendingConfig = config
-                pendingPeerName = name
-                showBatteryDialog = true
+                startState.prompt(config, name)
                 return
             }
             startService(context, config, name)
@@ -422,7 +443,7 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, onPairingLin
                     portText = portText,
                     onPortChange = { portText = it.filter(Char::isDigit).take(PORT_INPUT_MAX_DIGITS) },
                     pairingKey = pairingKey,
-                    onKeyChange = { pairingKey = it.take(PAIRING_KEY_MAX_CHARS) },
+                    onKeyChange = { startState.editedKey = it.take(PAIRING_KEY_MAX_CHARS) },
                     enabled = !isActive,
                     showQrScanner = showQrScanner,
                     onShowQrScannerChange = { show ->
@@ -485,24 +506,19 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, onPairingLin
         DiagnosticsScreen(onBack = { showDiagnostics = false })
     }
 
-    if (showBatteryDialog) {
+    if (startState.pending != null) {
         BatteryOptimizationDialog(
+            onCancel = startState::cancel,
             onAllow = {
-                showBatteryDialog = false
                 val intent = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                     data = Uri.parse("package:${context.packageName}")
                 }
                 context.startActivity(intent)
                 // Start the stream after prompting — the exemption takes effect on return.
-                val cfg = pendingConfig
-                if (cfg != null) startService(context, cfg, pendingPeerName)
-                pendingConfig = null
+                startState.confirm { config, name -> startService(context, config, name) }
             },
             onContinue = {
-                showBatteryDialog = false
-                val cfg = pendingConfig
-                if (cfg != null) startService(context, cfg, pendingPeerName)
-                pendingConfig = null
+                startState.confirm { config, name -> startService(context, config, name) }
             },
         )
     }
@@ -659,7 +675,7 @@ private fun StatusCard(
                 )
             }
 
-            if (snapshot.packetsSent > 0) {
+            if (snapshot.packetsSent > 0 || snapshot.sendFailures > 0) {
                 Row(
                     modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -698,6 +714,13 @@ private fun StatusCard(
             // Surface version mismatches discovered during reconnecting: the user needs to
             // know WHY reconnect is not resolving, not just that it hasn't yet.
             if (snapshot.status == StreamStatus.RECONNECTING) {
+                if (snapshot.sendFailures > 0) {
+                    Text(
+                        "${stringResource(R.string.diagnostics_send_failures)}: ${snapshot.sendFailures}",
+                        color = Caution,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 val found = peer as? PeerState.Found
                 if (found != null && !found.audioProtocolMatches) {
                     Text(
@@ -1114,11 +1137,12 @@ private fun CaptureCard(
 
 @Composable
 private fun BatteryOptimizationDialog(
+    onCancel: () -> Unit,
     onAllow: () -> Unit,
     onContinue: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = onContinue,
+        onDismissRequest = onCancel,
         containerColor = Surface,
         title = { Text(stringResource(R.string.dialog_battery_title)) },
         text = {

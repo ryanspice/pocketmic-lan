@@ -192,9 +192,10 @@ class MicStreamingService : Service() {
             // port-unreachable error when the PC receiver starts after the phone; unconnected
             // sends allow the stream to keep running until the receiver is ready.
             // Take ownership before configuration so finally closes it even if binding fails.
-            socket = DatagramSocket()
-            socket.sendBufferSize = UDP_SEND_BUFFER_BYTES
-            ControlChannel.lanNetwork(this@MicStreamingService)?.bindSocket(socket)
+            val audioSocket = DatagramSocket()
+            socket = audioSocket
+            audioSocket.sendBufferSize = UDP_SEND_BUFFER_BYTES
+            ControlChannel.lanNetwork(this@MicStreamingService)?.bindSocket(audioSocket)
 
             val samplesPerPacket = SAMPLE_RATE / PACKETS_PER_SECOND
             val pcmBytes = ByteArray(samplesPerPacket * Short.SIZE_BYTES)
@@ -308,6 +309,7 @@ class MicStreamingService : Service() {
             val sendTarget = SendTarget(address, config.port)
             senderJob = scope.launch(Dispatchers.IO) {
                 val senderDatagram = DatagramPacket(ByteArray(0), 0, address, config.port)
+                val writeDatagram = { audioSocket.send(senderDatagram) }
                 // Packet pacing: enforce even 10 ms inter-packet spacing to prevent
                 // bursty transmission that overwhelms the receiver's jitter buffer.
                 // Without pacing the sender fires as fast as the queue delivers, which
@@ -331,11 +333,10 @@ class MicStreamingService : Service() {
                     senderDatagram.setData(packet, 0, packet.size)
                     senderDatagram.socketAddress = sendTarget.endpoint
                     val sendStarted = SystemClock.elapsedRealtime()
-                    runCatching { socket?.send(senderDatagram) }
+                    senderTelemetry.send(writeDatagram)
                     val sendMs = (SystemClock.elapsedRealtime() - sendStarted).toInt()
                     if (sendMs > senderTelemetry.maxSendMs) senderTelemetry.maxSendMs = sendMs
                     if (sendMs >= SEND_STALL_THRESHOLD_MS) senderTelemetry.stalls += 1
-                    senderTelemetry.sent += 1
                 }
             }
 
@@ -407,6 +408,7 @@ class MicStreamingService : Service() {
                         it.copy(
                             level = visualLevel,
                             packetsSent = senderTelemetry.sent,
+                            sendFailures = senderTelemetry.failures,
                             packetsDropped = senderTelemetry.dropped,
                             readStalls = readStalls,
                             overruns = overruns,
@@ -952,9 +954,26 @@ class MicStreamingService : Service() {
  * plain locals because the sender runs on its own coroutine; every field is written by exactly
  * one thread and read at 10 Hz, so @Volatile is all the synchronisation these need.
  */
-private class SenderTelemetry {
+internal class SenderTelemetry {
     @Volatile
     var sent = 0L
+        private set
+
+    @Volatile
+    var failures = 0L
+        private set
+
+    // A local UDP send can succeed even when no receiver is listening. Only stats prove delivery.
+    fun send(write: () -> Unit) {
+        try {
+            write()
+            sent++
+        } catch (_: java.io.IOException) {
+            failures++
+        } catch (_: SecurityException) {
+            failures++
+        }
+    }
 
     @Volatile
     var dropped = 0L

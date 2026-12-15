@@ -1,3 +1,12 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Drawing;
 internal sealed class ModelsDialog : Form
 {
     readonly ModelStore store;
@@ -57,7 +66,7 @@ internal sealed class ModelsDialog : Form
         Row(tools, 48);
         Controls.Add(grid);
         Shown += (_, _) => Scan();
-        refresh.Click += (_, _) => Scan();
+        refresh.Click += (_, _) => Scan(ModelStore.ResetDiscovery);
         browse.Click += (_, _) =>
         {
             using var dialog = new FolderBrowserDialog { Description = "Folder containing the original GGUF filenames", UseDescriptionForTitle = true };
@@ -86,9 +95,13 @@ internal sealed class ModelsDialog : Form
             return;
         }
         var needed = new[] { p, ModelStore.Vad }.Distinct().Where(pack => files[pack] == null).ToArray();
+        var repairs = needed.Where(store.HasLocalCopy).ToHashSet();
+        var warning = repairs.Count == 0 ? "" :
+            "\n\nRepair " + string.Join(", ", repairs.Select(pack => pack.Title)) +
+            "? After verification, the previous files stay beside the new models as backups.";
         if (MessageBox.Show(this, "Download from Hugging Face?\n\n" +
             string.Join("\n", needed.Select(pack => $"{pack.Title} · {pack.Size}")) +
-            "\n\nCancelled downloads keep partial data for resume.", "Download models",
+            warning + "\n\nCancelled downloads keep partial data for resume.", "Download models",
             MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
         Scan(change: async token =>
         {
@@ -101,7 +114,7 @@ internal sealed class ModelsDialog : Form
                     message.Text = $"{pack.Title} · {bytes / 1e6:0.#} of {pack.Size}";
                 });
                 message.Text = $"Connecting · {pack.Title}";
-                await store.Install(pack, progress, token);
+                await store.Install(pack, progress, token, repairs.Contains(pack));
             }
         });
     }
@@ -127,9 +140,11 @@ internal sealed class ModelsDialog : Form
                 bool backup = p == ModelStore.Whisper && f?.Owned == true &&
                     await Task.Run(() => store.SharedWhisper(current.Token)) != null;
                 sources[p].Text = $"{p.Use}   ·   {f?.Source ?? "Available"}";
+                bool repair = f == null && store.HasLocalCopy(p);
+                if (repair) sources[p].Text = "Local copy could not be verified";
                 if (backup) sources[p].Text = "Using T3 Code · PocketMic copy kept as backup";
                 tips.SetToolTip(sources[p], f?.Path ?? p.FileName);
-                actions[p].Text = backup ? "Remove backup…" : f == null ? "Download" : f.Owned ? "Remove…" : "Shared";
+                actions[p].Text = repair ? "Repair…" : backup ? "Remove backup…" : f == null ? "Download" : f.Owned ? "Remove…" : "Shared";
             }
             foreach (var p in ModelStore.All) actions[p].Enabled = files[p]?.Owned != false;
             bar.Value = 100;
@@ -137,6 +152,10 @@ internal sealed class ModelsDialog : Form
                 ? "Checked PocketMic, T3 Code, Downloads and Hugging Face. Link another folder to reuse matching files."
                 : $"Linked folder · {store.Custom}";
             unlink.Enabled = !string.IsNullOrEmpty(store.Custom);
+        }
+        catch (OperationCanceledException) when (!current.IsCancellationRequested)
+        {
+            message.Text = "Download timed out. Rescan and retry to resume.";
         }
         catch (OperationCanceledException) { message.Text = "Cancelled. Rescan to continue."; }
         catch (Exception ex) { message.Text = ex is IOException ? ex.Message : "Could not finish. Check network and folder access, then rescan."; }

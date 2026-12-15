@@ -18,7 +18,7 @@
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <AssemblyName>PocketMicReceiver.WinUI</AssemblyName>
     <RootNamespace>PocketMicReceiver.WinUI</RootNamespace>
-    <Version>0.1.7</Version>
+    <Version>0.2.1</Version>
     <ApplicationIcon>..\windows-receiver\Assets\PocketMic.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
@@ -43,5 +43,15 @@
       <ResolvedFileToPublish Include="$(TargetDir)$(AssemblyName).pri" RelativePath="$(AssemblyName).pri" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     </ItemGroup>
   </Target>
+  <ItemGroup Condition="'$(PocketMicPreview)' == 'true' Or '$(PocketMicDictation)' == 'true'">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+    <Compile Include="../windows-dictation/DictationSession.cs" Link="DictationSession.cs" />
+  </ItemGroup>
   <Import Project="../scripts/PocketMicPreview.props" />
+  <ItemGroup Condition="'$(PocketMicPreview)' == 'true' Or '$(PocketMicDictation)' == 'true'">
+    <Compile Include="../windows-dictation/DictationCapture.cs;../windows-dictation/ModelStore.cs;../windows-dictation/ModelsDialog.cs" Link="Dictation/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../windows-receiver/MicrophoneTray.cs" Link="MicrophoneTray.cs" />
+  </ItemGroup>
 </Project>

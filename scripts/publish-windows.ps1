@@ -3,6 +3,7 @@ param(
     [string] $ArchivePath,
     [string] $OpusDllPath,
     [switch] $LocalPreview,
+    [switch] $WithDictation,
     [switch] $ClassicOnly
 )
 
@@ -29,12 +30,16 @@ $ThirdPartyNotices = Join-Path $Root 'windows-receiver\THIRD-PARTY-NOTICES.md'
 $PocketMicLicense = Join-Path $Root 'LICENSE'
 $OpusLicense = Join-Path $Root 'windows-receiver\OPUS-COPYING.txt'
 $buildOptions = @()
-if ($LocalPreview) {
+if ($LocalPreview -or $WithDictation) {
+    if ($LocalPreview -and $WithDictation) { throw 'Choose either an isolated preview or an installable dictation build.' }
     if ($ClassicOnly -or !$OpusDllPath) { throw 'The local preview requires both interfaces and Opus.' }
-    if (!$OutputDirectory) { $OutputDirectory = 'release\PocketMic-0.2.0-local-preview' }
+    $version = ([xml](Get-Content -Raw -LiteralPath $ReceiverProject)).Project.PropertyGroup.Version
+    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid receiver version.' }
+    $suffix = if ($LocalPreview) { 'local-preview' } else { 'dictation' }
+    if (!$OutputDirectory) { $OutputDirectory = "release\PocketMic-$version-$suffix" }
     if (!$ArchivePath) { $ArchivePath = "$OutputDirectory.zip" }
-    $buildOptions = @('-p:PocketMicPreview=true')
-    $PackageReadme = Join-Path $Root 'docs\local-preview-0.2.0.md'
+    $buildOptions = @(if ($LocalPreview) { '-p:PocketMicPreview=true' } else { '-p:PocketMicDictation=true' })
+    if ($LocalPreview) { $PackageReadme = Join-Path $Root "docs\local-preview-$version.md" }
 }
 $Publish = if ($OutputDirectory) {
     if ([System.IO.Path]::IsPathRooted($OutputDirectory)) { $OutputDirectory } else { Join-Path $Root $OutputDirectory }
@@ -95,7 +100,7 @@ if (-not (Test-Path $ReceiverProject)) {
     throw "Windows receiver project not found at $ReceiverProject"
 }
 
-if ($LocalPreview -and ((Test-Path -LiteralPath $Publish) -or (Test-Path -LiteralPath $Archive))) {
+if (($LocalPreview -or $WithDictation) -and ((Test-Path -LiteralPath $Publish) -or (Test-Path -LiteralPath $Archive))) {
     throw 'Use a fresh output directory and archive for each preview. Existing candidates are preserved.'
 }
 if (Test-Path -LiteralPath $Publish) { Remove-Item -LiteralPath $Publish -Recurse -Force }
@@ -171,10 +176,13 @@ if ($OpusDllPath) {
     if (!$LocalPreview) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-PocketMic.ps1') -Destination $Publish
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-PocketMic.cmd') -Destination $Publish
+        if ($WithDictation) {
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-Manual.cmd') -Destination $Publish
+        }
     }
 }
 
-if ($LocalPreview) {
+if ($LocalPreview -or $WithDictation) {
     $dictation = Join-Path $Publish 'dictation'
     $source = Join-Path $Root 'windows-dictation'
     $node = (Get-Command node.exe -ErrorAction Stop).Source
@@ -194,9 +202,10 @@ if ($LocalPreview) {
         & .\node.exe --input-type=module -e "import {TranscribeModel} from 'transcribe-cpp'; if (!TranscribeModel) process.exit(1)"
         if ($LASTEXITCODE -ne 0) { throw 'Speech runtime failed to load.' }
     } finally { Pop-Location }
+    $identity = if ($LocalPreview) { "$version-local-preview" } else { $version }
     foreach ($file in 'PocketMicReceiver.exe','modern\PocketMicReceiver.WinUI.exe','dictation\PocketMic.Dictation.exe') {
-        if ((Get-Item (Join-Path $Publish $file)).VersionInfo.ProductVersion -notlike '0.2.0-local-preview*') {
-            throw "Wrong preview identity: $file"
+        if ((Get-Item (Join-Path $Publish $file)).VersionInfo.ProductVersion.Split('+')[0] -ne $identity) {
+            throw "Wrong package identity: $file"
         }
     }
     if ((Get-ChildItem $Publish -Recurse -File -Filter '*.gguf')) { throw 'Unexpected model weights.' }
@@ -216,7 +225,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $zip = [System.IO.Compression.ZipFile]::OpenRead($Archive)
 try {
-    if ($LocalPreview) {
+    if ($LocalPreview -or $WithDictation) {
         foreach ($file in 'dictation/PocketMic.Dictation.exe','dictation/node.exe','dictation/worker.mjs','dictation/node_modules/transcribe-cpp/package.json','modern/opus.dll') {
             if (!$zip.GetEntry($file)) { throw "Missing preview file: $file" }
         }

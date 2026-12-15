@@ -11,27 +11,29 @@ namespace PocketMicReceiver.Tests;
 /// </summary>
 public class ReceiverSettingsTests
 {
+    private const bool DefaultAutoListen = false;
+
     [Fact]
-    public void FirstRunGeneratesPairingKeyBeforeAutomaticListening()
+    public void FirstRunGeneratesPairingKeyAndKeepsStartupPolicy()
     {
         var settings = new ReceiverSettings();
-        Assert.True(settings.AutoListen);
+        Assert.Equal(DefaultAutoListen, settings.AutoListen);
         Assert.True(settings.EnsurePairingKey());
         Assert.Equal(12, settings.PairingKey.Length);
         Assert.All(settings.PairingKey, c => Assert.Contains(c, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"));
         var restored = JsonSerializer.Deserialize<ReceiverSettings>(JsonSerializer.Serialize(settings))!;
         Assert.Equal(settings.PairingKey, restored.PairingKey);
         Assert.False(restored.EnsurePairingKey());
-        Assert.True(restored.AutoListen);
+        Assert.Equal(DefaultAutoListen, restored.AutoListen);
     }
 
     [Fact]
     public void InitializationPreservesExistingPairingAndStartupPreference()
     {
-        var settings = new ReceiverSettings { PairingKey = "POCKETMIC-TEST", AutoListen = false };
+        var settings = new ReceiverSettings { PairingKey = "POCKETMIC-TEST", AutoListen = true };
         Assert.False(settings.EnsurePairingKey());
         Assert.Equal("POCKETMIC-TEST", settings.PairingKey);
-        Assert.False(settings.AutoListen);
+        Assert.True(settings.AutoListen);
     }
     [Fact]
     public void DefaultValuesAreCorrect()
@@ -41,7 +43,7 @@ public class ReceiverSettingsTests
         Assert.Equal(49_500, settings.Port);
         Assert.Equal(string.Empty, settings.PairingKey);
         Assert.Equal(string.Empty, settings.OutputDevice);
-        Assert.True(settings.AutoListen);
+        Assert.Equal(DefaultAutoListen, settings.AutoListen);
         Assert.True(settings.MinimizeToTray);
         Assert.False(settings.StartMinimized);
         Assert.False(settings.SilentTakeover);
@@ -106,6 +108,6 @@ public class ReceiverSettingsTests
 
         Assert.Equal(49_500, settings.Port);
         Assert.Equal(string.Empty, settings.PairingKey);
-        Assert.True(settings.AutoListen);
+        Assert.Equal(DefaultAutoListen, settings.AutoListen);
     }
 }

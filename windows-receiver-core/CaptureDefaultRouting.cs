@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace PocketMicReceiver;
 
 public enum CaptureDeviceRole
@@ -19,7 +21,11 @@ public sealed record CaptureRoleDefaults(string? Console, string? Multimedia, st
 
 }
 
-public sealed record CaptureDefaultRoute(CaptureRoleDefaults PreviousDefaults, string TargetDeviceId);
+public sealed record CaptureDefaultRoute(CaptureRoleDefaults PreviousDefaults, string TargetDeviceId)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Recovered { get; init; }
+}
 
 public sealed record CaptureEndpointInfo(string Id, string FriendlyName);
 
@@ -51,8 +57,49 @@ public sealed class CaptureDefaultRouting
 
     private readonly IDefaultCaptureEndpointAccess _access;
 
-    public CaptureDefaultRouting(IDefaultCaptureEndpointAccess access) =>
+    private readonly string? _journal;
+
+    public CaptureDefaultRouting(IDefaultCaptureEndpointAccess access, string? journal = null)
+    {
+        _journal = journal;
         _access = access ?? throw new ArgumentNullException(nameof(access));
+    }
+
+    // A previous process cannot prove continuing ownership. Offer manual recovery only.
+    public CaptureDefaultRoute? Recover()
+    {
+        if (_journal == null || !File.Exists(_journal)) return null;
+        try
+        {
+            var saved = JsonSerializer.Deserialize<CaptureDefaultRoute>(File.ReadAllText(_journal));
+            if (saved?.PreviousDefaults == null || string.IsNullOrWhiteSpace(saved.TargetDeviceId) ||
+                Roles.Any(r => string.IsNullOrWhiteSpace(saved.PreviousDefaults.For(r))) ||
+                !TryReadDefaults(out var current, out _) ||
+                !Roles.Any(r => current.For(r) == saved.TargetDeviceId && saved.PreviousDefaults.For(r) != saved.TargetDeviceId))
+                return null;
+            return saved with { Recovered = true };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
+    }
+
+    private bool SaveRoute(CaptureDefaultRoute? route, out string error)
+    {
+        error = string.Empty;
+        if (_journal == null) return true;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_journal)!);
+            var temp = _journal + "." + Guid.NewGuid().ToString("N");
+            File.WriteAllText(temp, JsonSerializer.Serialize(route));
+            File.Move(temp, _journal, overwrite: true);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            error = "Could not save microphone recovery information. Check local storage permissions.";
+            return false;
+        }
+    }
 
     public bool TryRouteTo(string targetDeviceId, out CaptureDefaultRoute? route, out string error)
     {
@@ -71,19 +118,31 @@ public sealed class CaptureDefaultRouting
         }
 
         var desired = Roles.ToDictionary(role => role, _ => targetDeviceId);
-        if (!TryApply(previous, desired, out error)) return false;
-
-        route = new CaptureDefaultRoute(previous, targetDeviceId);
+        if (Roles.All(role => previous.For(role) == targetDeviceId))
+        {
+            error = "Windows already uses this microphone. Choose another microphone in Sound settings first.";
+            return false;
+        }
+        var snapshot = new CaptureDefaultRoute(previous, targetDeviceId);
+        if (!SaveRoute(snapshot, out error)) return false;
+        if (!TryApply(previous, desired, out error))
+        {
+            if (TryReadDefaults(out var after, out _) && after == previous) SaveRoute(null, out _);
+            return false;
+        }
+        route = snapshot;
         return true;
     }
 
     /// <summary>
-    /// Explicit restore honors the user's button press and restores every role in the snapshot.
+    /// A recovered snapshot requires explicit confirmation and only restores unchanged roles.
+    /// For a live route, explicit restore honors the user's button press and restores every role in the snapshot.
     /// Exit restore is conservative and restores only roles still assigned to this route.
     /// </summary>
     public bool TryRestore(CaptureDefaultRoute route, bool onlyIfStillTarget, out string error)
     {
         ArgumentNullException.ThrowIfNull(route);
+        if (route.Recovered && onlyIfStillTarget) { error = string.Empty; return true; }
         if (!TryReadDefaults(out var current, out error)) return false;
 
         var desired = new Dictionary<CaptureDeviceRole, string>();
@@ -96,11 +155,11 @@ public sealed class CaptureDefaultRouting
                 return false;
             }
 
-            if (!onlyIfStillTarget || string.Equals(current.For(role), route.TargetDeviceId, StringComparison.Ordinal))
+            if ((!onlyIfStillTarget && !route.Recovered) || string.Equals(current.For(role), route.TargetDeviceId, StringComparison.Ordinal))
                 desired[role] = originalId;
         }
 
-        return TryApply(current, desired, out error);
+        return TryApply(current, desired, out error) && SaveRoute(null, out error);
     }
 
     private bool TryReadDefaults(out CaptureRoleDefaults defaults, out string error)
@@ -176,6 +235,16 @@ public static class CaptureEndpointMatcher
         ("VoiceMeeter Input", "VoiceMeeter Output"),
         ("CABLE Input", "CABLE Output"),
     };
+
+    // WinMM WAVEOUTCAPS exposes only 31 characters plus the terminator.
+    // Recover the full render name only if exactly one active endpoint fits.
+    public static string? ResolveWaveOutName(string name, IEnumerable<string> activeRenders)
+    {
+        if (name.Length != 31) return name;
+        var matches = activeRenders.Where(r => r.StartsWith(name, StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToArray();
+        return matches.Length == 1 ? matches[0] : null;
+    }
 
     public static string? ExpectedCaptureName(string renderFriendlyName)
     {

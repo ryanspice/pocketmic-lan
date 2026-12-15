@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../windows-dictation/DictationSession.cs" Link="DictationSession.cs" />
     <Compile Include="../windows-dictation/ModelStore.cs" Link="ModelStore.cs" />
   </ItemGroup>
 </Project>

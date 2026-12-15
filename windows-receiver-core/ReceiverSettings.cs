@@ -4,9 +4,7 @@ using System.Security.Cryptography;
 namespace PocketMicReceiver;
 
 /// <summary>
-/// Small settings file kept beside the executable. Auto-listen exists so the receiver answers
-/// discovery probes the moment it opens — without it the phone cannot find the PC until
-/// somebody clicks Start here, which defeats the point of auto-connect.
+/// Listening is opt-in. Pairing is saved independently of the receiver startup mode.
 /// </summary>
 public sealed class ReceiverSettings
 {
@@ -16,11 +14,7 @@ public sealed class ReceiverSettings
 
     public string OutputDevice { get; set; } = string.Empty;
 
-#if POCKETMIC_PREVIEW
     public bool AutoListen { get; set; }
-#else
-    public bool AutoListen { get; set; } = true;
-#endif
 
     public bool MinimizeToTray { get; set; } = true;
 
