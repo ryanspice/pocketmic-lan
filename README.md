@@ -11,12 +11,12 @@ PocketMic turns a phone into an encrypted microphone for a desktop application o
 
 ## Release and downloads
 
-**[0.1.7 is a published development prerelease](https://github.com/ryanspice/pocketmic-lan/releases/tag/v0.1.7).** It includes the WinUI 3 Mica receiver, classic fallback, persistent tray and single-instance activation, Android-derived desktop icons, connection fixes and a complete Windows package with native Opus. The earlier source baseline is preserved as `v0.1.6`.
+**[PocketMic 0.2.1 is available as a development prerelease](https://github.com/ryanspice/pocketmic-lan/releases/tag/v0.2.1).** It adds direct phone dictation, Ctrl+Alt+D typing, live drafts, voice commands and optional Windows sign-in startup. The APK is debug-signed and the Windows receiver is unsigned.
 
-- [Android APK — debug-signed](https://github.com/ryanspice/pocketmic-lan/releases/download/v0.1.7/app-debug.apk)
-- [Windows x64 receiver and per-user installer — unsigned](https://github.com/ryanspice/pocketmic-lan/releases/download/v0.1.7/PocketMicReceiver-win-x64.zip)
-- [Release checksums](https://github.com/ryanspice/pocketmic-lan/releases/download/v0.1.7/SHA256SUMS.txt)
-- [Release evidence and remaining acceptance gates](docs/releases/0.1.7/release.md)
+- [Android APK — debug-signed](https://github.com/ryanspice/pocketmic-lan/releases/download/v0.2.1/app-debug.apk)
+- [Windows x64 receiver and per-user installer — unsigned](https://github.com/ryanspice/pocketmic-lan/releases/download/v0.2.1/PocketMicReceiver-win-x64.zip)
+- [Release checksums](https://github.com/ryanspice/pocketmic-lan/releases/download/v0.2.1/SHA256SUMS.txt)
+- [Direct dictation and setup guide](docs/local-preview-0.2.1.md)
 - [Short technical walkthrough: Mica, desktop polish and Apple builds](https://blog.ryanspice.com/2026/10/15/pocketmic-lan-1-7-mica-and-apple-builds/)
 
 Android/Windows is the established development-release path. The iOS sender and macOS receiver/virtual microphone are **unsigned development previews**, with simulator, protocol and packaging checks in [GitHub Actions](https://github.com/ryanspice/pocketmic-lan/actions). Apple currently uses PCM v1 and manual pairing; physical-device acceptance and distribution decisions are in the [0.1.8 plan](docs/plans/0.1.8-apple.md). These are not App Store, TestFlight or notarized installers.

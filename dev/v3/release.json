@@ -1,6 +1,6 @@
 {
   "defaultChannel": "stable",
-  "checkedOn": "2026-10-23",
+  "checkedOn": "2026-12-15",
   "channels": {
     "stable": {
       "version": "v0.1.5",
@@ -21,19 +21,19 @@
       "prerelease": false
     },
     "prerelease": {
-      "version": "v0.1.7",
+      "version": "v0.2.1",
       "prerelease": true,
-      "releaseUrl": "https://github.com/ryanspice/pocketmic-lan/releases/tag/v0.1.7",
+      "releaseUrl": "https://github.com/ryanspice/pocketmic-lan/releases/tag/v0.2.1",
       "android": {
-        "url": "https://github.com/ryanspice/pocketmic-lan/releases/download/v0.1.7/app-debug.apk",
-        "sha256": "2ec784e3fa19c5b001784184e23ca111308dc78781f3b350cb1f15ebb9a25dcc",
-        "bytes": 35522052,
+        "url": "https://github.com/ryanspice/pocketmic-lan/releases/download/v0.2.1/app-debug.apk",
+        "sha256": "2bc9c5209b71ba31689fd82d8bd0a9c81d29bff6dab23efae7e421bc81da216d",
+        "bytes": 38981083,
         "signing": "debug-signed"
       },
       "windows": {
-        "url": "https://github.com/ryanspice/pocketmic-lan/releases/download/v0.1.7/PocketMicReceiver-win-x64.zip",
-        "sha256": "adc89a2a8371012b96782f911aabccd61906579a851eb372b2c1b91fec3a9f2c",
-        "bytes": 199795218,
+        "url": "https://github.com/ryanspice/pocketmic-lan/releases/download/v0.2.1/PocketMicReceiver-win-x64.zip",
+        "sha256": "8557f1fd10a9d31dae4d3f5d1e96fb063bce190e9987aa152b0bb6e9388724ae",
+        "bytes": 321098122,
         "signing": "unsigned",
         "packaging": "self-contained ZIP"
       }
