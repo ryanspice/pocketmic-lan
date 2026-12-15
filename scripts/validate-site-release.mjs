@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
@@ -116,15 +117,30 @@ assert.ok(homepage.includes("packet-rate readout are illustrative"), "no-JavaScr
 assert.ok(homeScript.includes("packet-rate readout are illustrative"), "Signal Lab copy must remain accurate after JavaScript initializes");
 assert.ok(homeScript.includes('noteMuted:"LOCAL BROWSER DEMO MUTED — NO AUDIO IS SENT TO POCKETMIC."'), "muting the local demo must not imply a live receiver connection");
 assert.ok(!homeScript.includes("THE RECEIVER SEES SILENCE"), "Signal Lab must not describe a receiver connection it does not create");
-assert.ok(homepage.includes('data-i18n="stage.live">PREVIEW</span>'), "the illustrative device mockup must not present a live device connection");
-assert.ok(homepage.includes("EXAMPLE PC : 9014") && !homepage.includes("192.168.1.8"), "the device mockup must use an example endpoint, not a plausible private address");
-assert.ok(homepage.includes("PCM / OPUS · UDP · LAN") && homeScript.includes("PCM / OPUS · UDP · LAN"), "the architecture diagram must name both supported Android packet formats");
-assert.ok(homepage.includes("localization catalog tracks 21 targets"), "homepage must describe the locale count as targets, not supported translations");
-assert.ok(homepage.includes("full site is currently Canadian English"), "homepage must state that site translation coverage is limited");
-for (const protocolFact of ["48 <span>kHz</span>", "10 <span>ms</span>", "768 <span>kbit/s</span>", "1,000 bytes", "220 ms", "200 ms"]) {
-  assert.ok(homepage.includes(protocolFact), `homepage protocol section is missing ${protocolFact}`);
+// The generator decodes its output before recording the image and direct APK URL.
+const qrDigest = createHash("sha256").update(readFileSync(new URL("assets/android-download.png", siteRoot))).digest("hex");
+assert.equal(read("scripts/site_download_qr.sha256").trim(), qrDigest + "  " + release.android.url, "Run python scripts/site_download_qr.py --write after changing the default APK");
+const protocolPage = pageContent.get("technical/protocol/index.html");
+const compatibility = pageContent.get("technical/compatibility/index.html");
+for (const slug of ["audio-path", "protocol", "security", "compatibility"]) {
+  assert.ok(homepage.includes('href="technical/' + slug + '/index.html"'), "missing reference link " + slug);
 }
-
+for (const fact of ["48 kHz", "10 ms", "768 kbit/s", "1,000-byte", "220 ms", "200 ms"]) {
+  assert.ok(protocolPage.includes(fact), "protocol reference is missing " + fact);
+}
+assert.ok(compatibility.includes("localization catalog tracks 21 targets"));
+assert.ok(compatibility.includes("full site is currently Canadian English"));
+for (const page of ["index.html", "download/index.html", "download/android/index.html"]) {
+  const qr = pageContent.get(page).match(/<a class="apk-scan"[^>]*>[\s\S]*?<\/a>/)?.[0];
+  assert.ok(qr?.includes('href="' + release.android.url + '"') && qr.includes('assets/android-download.png"'), "wrong APK QR link on " + page);
+}
+for (const route of routeManifest) {
+  const html = pageContent.get(route.path);
+  if (html.includes("<footer")) {
+    assert.ok(html.includes('assets/directory.css') && html.includes('class="site-directory"'), "shared footer missing on " + route.path);
+    assert.doesNotMatch(html, /class="(?:sec-tag|eyebrow|sec-eyebrow)"/);
+  }
+}
 function idsIn(html) {
   return new Set([...html.matchAll(/\b(?:id|name)=["']([^"']+)["']/gi)].map((match) => match[1]));
 }

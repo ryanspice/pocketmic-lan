@@ -1,0 +1,72 @@
+/* Shared site navigation, download code and reference pages. */
+.site-directory{background:#111a1c;color:#edf3f2;padding:58px 0 26px;font:15px/1.55 "Segoe UI",Arial,sans-serif;text-align:left;border-top:1px solid #ffffff24}
+.directory-inner,.directory-base{width:min(90%,1200px);margin:auto;display:grid;gap:32px;grid-template-columns:1.5fr repeat(4,1fr)}
+.site-directory .directory-lead a{font-size:23px;font-weight:650;letter-spacing:-.035em;color:#fff}
+.directory-lead p{font-size:15px;color:#b7c6c6;max-width:25ch;margin:12px 0}
+.site-directory nav{display:flex;flex-direction:column;align-items:start;gap:8px}
+.site-directory h2{font:600 16px/1.5 "Segoe UI",Arial,sans-serif;margin:0 0 7px;color:#fff;letter-spacing:0}
+.site-directory a{color:#bdcecd;text-decoration:none;overflow-wrap:anywhere}
+.site-directory a:hover,.site-directory a:focus-visible{color:white;text-decoration:underline;text-underline-offset:4px}
+.directory-base{border-top:1px solid #ffffff30;margin-top:42px;padding-top:22px;display:flex;flex-wrap:wrap;gap:12px 26px;font-size:14px;color:#b7c6c6}
+.directory-base span{margin-right:auto}
+.apk-scan{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;text-decoration:none;font:500 15px/1.4 "Segoe UI",Arial,sans-serif;color:inherit}
+.apk-scan img{width:183px;height:183px;max-width:none;display:block;image-rendering:pixelated;background:white}
+.apk-scan:hover span{text-decoration:underline;text-underline-offset:3px}
+.page-hero .scan-layout{display:flex;gap:30px;justify-content:space-between;align-items:center}
+.page-hero .apk-scan{margin:20px auto}
+.page-hero .scan-layout .apk-scan{margin:0}
+.manual{width:min(90%,740px);margin:0 auto;padding:58px 0 96px;font-size:18px;line-height:1.7}
+.manual nav{font-size:15px;color:var(--muted);margin-bottom:28px}
+.manual h1,.page-hero h1{font-size:clamp(35px,4.3vw,64px);font-weight:650;letter-spacing:-.045em;line-height:1.1}
+.manual h2,.reference-list h2,.project-links h2{font-size:clamp(25px,2.6vw,36px);letter-spacing:-.035em;line-height:1.18;margin:1.5em 0 .55em}
+.manual p,.manual dd{color:var(--muted);margin:0 0 1em}
+.manual dt{font-weight:650}
+.manual dd{margin-left:0}
+.manual-links{display:grid;grid-template-columns:1fr 1fr;column-gap:44px;margin:24px 0 44px}
+.manual-links a{display:block;border-top:1px solid var(--line);padding:21px 0;text-decoration:none}
+.manual-links strong{font:600 21px/1.25 "Segoe UI",Arial,sans-serif;letter-spacing:-.02em}
+.manual-links span{display:block;color:var(--mut,var(--muted));font-size:16px;line-height:1.5;margin-top:6px}
+.manual-links a:hover strong{text-decoration:underline;text-underline-offset:4px}
+.tap-label{display:none}
+@media(max-width:960px){
+ .directory-inner{grid-template-columns:repeat(4,1fr);gap:28px 16px}
+ .directory-lead{grid-column:1/-1}
+ .directory-lead p{max-width:60ch}
+}
+@media(max-width:720px){
+ .directory-inner{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .directory-base span{width:100%}
+ .directory-base{gap:12px 18px}
+ .manual-links{grid-template-columns:1fr}
+ .page-hero .scan-layout{display:block}
+ .page-hero .apk-scan,.product-view .apk-scan{display:block;margin:16px auto 0;text-decoration:underline;text-underline-offset:4px}
+ .apk-scan img{display:none}
+ .apk-scan .scan-label{display:none}
+ .apk-scan .tap-label{display:inline}
+}
+
+.android-product{display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:center}
+.android-product .artifact-preview{max-width:190px;margin:0}
+@media(max-width:720px){.android-product .artifact-preview{max-width:154px}}
+
+.audio-diagram{margin:32px auto;max-width:560px;--line2:#839b99;--paper:var(--bg);--mut:var(--muted);--scr:#18282a;--green:var(--accent)}
+.audio-diagram figcaption{font-size:15px;color:var(--muted)}
+.audio-diagram .diagram{width:100%;height:auto;display:block}
+.audio-diagram .diagram .st{stroke:var(--ink);stroke-width:2;fill:none}
+.audio-diagram .diagram .stf{stroke:var(--ink);stroke-width:2;fill:var(--paper)}
+.audio-diagram .diagram .thin{stroke:var(--line2);stroke-width:1;fill:none}
+.audio-diagram .diagram .scr{fill:var(--scr);stroke:var(--line2)}
+.audio-diagram .diagram text{font-family:var(--mono);fill:var(--ink)}
+.audio-diagram .diagram .lbl{font-size:10px;font-weight:500;letter-spacing:.08em}
+.audio-diagram .diagram .sub{font-size:8px;fill:var(--mut);letter-spacing:.08em}
+.audio-diagram .diagram .tag{font-size:8px;fill:var(--mut);letter-spacing:.06em;paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+.audio-diagram .diagram .ms{font-size:9px;fill:var(--green);font-weight:500}
+.audio-diagram .diagram .flow{stroke:var(--line2);stroke-width:1.6;fill:none;stroke-dasharray:4 7;}
+.audio-diagram .diagram .pkt{fill:var(--green)}
+.audio-diagram .diagram .lvl{fill:var(--green)}
+.audio-diagram .diagram .fill-ink{fill:var(--ink)}
+.audio-diagram .diagram .fill-green{fill:var(--green)}
+.audio-diagram .diagram .wave{fill:none;stroke:var(--green);stroke-width:2;stroke-linejoin:round}
+.audio-diagram .diagram .stroke-ink{stroke:var(--ink)}
+.audio-diagram .diagram .strike-p{stroke:var(--paper);stroke-width:5}
+.audio-diagram .diagram .strike-g{stroke:var(--green);stroke-width:2}

@@ -361,24 +361,6 @@ h1,h2,h3{font-family:var(--disp);font-weight:700;letter-spacing:-.03em;text-wrap
 .arch-list .al-v{color:var(--mut)}
 .arch-cta{margin-top:32px}
 .arch-fig svg{width:100%;height:auto;max-width:540px;margin:0 auto;overflow:visible}
-.diagram .st{stroke:var(--ink);stroke-width:2;fill:none}
-.diagram .stf{stroke:var(--ink);stroke-width:2;fill:var(--paper)}
-.diagram .thin{stroke:var(--line2);stroke-width:1;fill:none}
-.diagram .scr{fill:var(--scr);stroke:var(--line2)}
-.diagram text{font-family:var(--mono);fill:var(--ink)}
-.diagram .lbl{font-size:10px;font-weight:500;letter-spacing:.08em}
-.diagram .sub{font-size:8px;fill:var(--mut);letter-spacing:.08em}
-.diagram .tag{font-size:8px;fill:var(--mut);letter-spacing:.06em;paint-order:stroke;stroke:var(--paper);stroke-width:4px}
-.diagram .ms{font-size:9px;fill:var(--green);font-weight:500}
-.diagram .flow{stroke:var(--line2);stroke-width:1.6;fill:none;stroke-dasharray:4 7;animation:dashflow 1.1s linear infinite}
-.diagram .pkt{fill:var(--green)}
-.diagram .lvl{fill:var(--green)}
-.diagram .fill-ink{fill:var(--ink)}
-.diagram .fill-green{fill:var(--green)}
-.diagram .wave{fill:none;stroke:var(--green);stroke-width:2;stroke-linejoin:round}
-.diagram .stroke-ink{stroke:var(--ink)}
-.diagram .strike-p{stroke:var(--paper);stroke-width:5}
-.diagram .strike-g{stroke:var(--green);stroke-width:2}
 
 /* =====================================================================
    LATENCY — presets, not a fake "simulation"
@@ -477,9 +459,6 @@ h1,h2,h3{font-family:var(--disp);font-weight:700;letter-spacing:-.03em;text-wrap
 /* =====================================================================
    FOOTER
    ===================================================================== */
-footer{border-top:1px solid var(--line);padding:30px max(20px,4vw);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font:500 10.5px/1.9 var(--mono);letter-spacing:.13em;color:var(--mut)}
-footer nav{display:flex;gap:24px;flex-wrap:wrap}
-footer a:hover{color:var(--green)}
 
 /* =====================================================================
    responsive.css
@@ -527,6 +506,8 @@ footer a:hover{color:var(--green)}
 <link rel="stylesheet" href="assets/marketing-home.css">
 <noscript><style>.rv{opacity:1;transform:none}.qa-q{cursor:default}.qa-ic{display:none}.qa-a{grid-template-rows:1fr}.qa-a-in{overflow:visible}</style></noscript>
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="assets/directory.css">
+</head>
 <body data-root="./" data-page="home">
 
 <a class="skip" href="#top" data-i18n="skip">Skip to content</a>
@@ -554,8 +535,8 @@ footer a:hover{color:var(--green)}
     <a href="#setup" data-i18n="nav.setup">Setup</a>
     <a href="#dictation">Dictation</a>
     <a href="#lab" data-i18n="nav.lab">Signal lab</a>
-    <a href="#why" data-i18n="nav.why">Features</a>
-    <a href="#performance" data-i18n="nav.latency">Protocol</a>
+    <a href="#why">Features</a>
+    <a href="technical/index.html">Technical</a>
     <a href="#faq" data-i18n="nav.faq">FAQ</a>
   </nav>
 </header>
@@ -566,120 +547,42 @@ footer a:hover{color:var(--green)}
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <p class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">ANDROID → WINDOWS</span></p>
-        <h1 data-i18n="hero.h1">Use your phone<br>as a <em>PC mic.</em></h1>
-        <p class="hero-sub" data-i18n="hero.sub">PocketMic sends your voice from Android to Windows over your own Wi-Fi. Dictate straight into a text field, or use a virtual audio cable for calls and recordings.</p>
+
+        <h1 data-i18n="hero.h1">PocketMic LAN</h1>
+        <p class="hero-sub">Stream your Android microphone to Windows over Wi-Fi. Dictate into a text field, record in OBS or use your phone for calls.</p><p class="hero-detail">Dictation runs locally. Calls and recordings need a separate virtual audio cable.</p>
         <div class="hero-cta">
           <a class="btn btn-solid" id="heroCta" href="download/index.html" data-event="cta_click" data-target="downloads">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6 10l6 6 6-6M5 20h14"/></svg>
             <span id="heroCtaLbl">Download PocketMic</span>
           </a>
-          <a class="btn btn-ghost" href="setup/index.html">Setup guide <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-ghost" href="setup/index.html">Setup guide</a>
         </div>
         <p class="release-caption">Development prerelease for Android 8+ and Windows 11 x64</p>
       </div>
 
-      <figure class="scope">
-        <svg viewBox="0 0 640 310" aria-hidden="true" preserveAspectRatio="none">
-          <path d="M0 140v29 M3 123v68 M6 120v74 M9 133v43 M12 133v39 M15 128v46 M18 134v39 M21 145v20 M24 139v34 M27 140v30 M30 147v14 M33 146v15 M36 143v21 M39 144v22 M42 148v15 M45 138v35 M48 133v41 M51 137v31 M54 126v51 M57 106v96 M60 105v107 M63 115v84 M66 71v162 M69 55v175 M72 86v120 M75 54v192 M78 17v290 M81 41v245 M84 73v163 M87 22v238 M90 29v217 M93 87v125 M96 66v183 M99 56v213 M102 88v137 M105 109v84 M108 89v113 M111 95v107 M114 122v66 M117 101v116 M120 87v143 M123 101v102 M126 107v83 M129 79v133 M132 85v136 M135 119v76 M138 98v121 M141 96v116 M144 118v65 M147 127v48 M150 120v65 M153 127v58 M156 142v28 M159 130v50 M162 123v58 M165 129v44 M168 123v58 M171 98v116 M174 94v131 M177 118v76 M180 71v157 M183 52v177 M186 80v133 M189 70v168 M192 34v259 M195 53v216 M198 99v108 M201 59v168 M204 63v160 M207 103v99 M210 104v107 M213 99v120 M216 117v75 M219 137v32 M222 130v43 M225 135v37 M228 145v20 M231 145v21 M234 144v22 M237 148v12 M240 151v6 M243 148v12 M246 148v14 M249 151v8 M252 150v10 M255 148v13 M258 150v8 M261 151v7 M264 149v11 M267 149v12 M270 152v6 M273 150v9 M276 148v12 M279 150v8 M282 151v7 M285 149v12 M288 149v12 M291 152v6 M294 149v10 M297 148v12 M300 150v9 M303 150v10 M306 148v15 M309 148v14 M312 151v7 M315 147v13 M318 145v17 M321 148v13 M324 147v17 M327 142v27 M330 142v25 M333 148v12 M336 139v27 M339 135v38 M342 139v33 M345 137v38 M348 125v59 M351 125v53 M354 137v31 M357 116v72 M360 108v97 M363 121v73 M366 113v86 M369 92v115 M372 97v99 M375 118v66 M378 83v144 M381 74v174 M384 101v113 M387 87v129 M390 61v163 M393 76v139 M396 104v99 M399 64v193 M402 62v198 M405 98v111 M408 82v128 M411 64v157 M414 85v132 M417 108v98 M420 79v163 M423 83v145 M426 115v72 M429 101v92 M432 91v117 M435 107v98 M438 120v75 M441 99v116 M444 101v100 M447 123v55 M450 103v92 M453 88v132 M456 100v117 M459 105v105 M462 70v163 M465 67v153 M468 103v90 M471 60v182 M474 35v253 M477 64v195 M480 70v169 M483 24v233 M486 34v208 M489 93v115 M492 43v231 M495 33v263 M498 75v163 M501 82v133 M504 59v165 M507 79v137 M510 121v68 M513 97v124 M516 100v115 M519 123v60 M522 127v48 M525 121v59 M528 129v50 M531 142v27 M534 129v55 M537 125v58 M540 132v40 M543 124v53 M546 104v96 M549 104v106 M552 120v75 M555 86v139 M558 80v135 M561 108v80 M564 100v100 M567 90v133 M570 110v97 M573 131v49 M576 122v61 M579 129v44 M582 143v21 M585 143v23 M588 142v27 M591 146v19 M594 148v13 M597 142v22 M600 140v26 M603 145v19 M606 136v40 M609 128v57 M612 132v45 M615 135v35 M618 122v56 M621 125v55 M624 139v33 M627 132v49 M630 132v46 M633 141v25 M636 145v17 M639 143v21" fill="none" stroke="currentColor" stroke-width="2"/>
-        </svg>
-        <a href="assets/screenshots/android-app.png" aria-label="Enlarge the PocketMic Android screenshot">
-          <img src="assets/screenshots/android-app-720.webp" width="720" height="1608" fetchpriority="high" alt="Android app with pairing settings, Voice mode and input gain">
-        </a>
-        <figcaption><span data-i18n="stage.live">PREVIEW</span><span>Android</span></figcaption>
-      </figure>
+      <div class="product-view"><a class="app-screen" href="assets/screenshots/android-app.png" aria-label="Enlarge the Android app screenshot"><img src="assets/screenshots/android-app-720.webp" width="720" height="1608" alt="PocketMic for Android showing manual connection and input controls"></a><a class="apk-scan" href="https://github.com/ryanspice/pocketmic-lan/releases/download/v0.2.1/app-debug.apk"><img src="assets/android-download.png" alt="QR code for the Android APK" width="183" height="183"><span class="scan-label">Scan to download<br>Android v0.2.1</span><span class="tap-label">Download Android APK</span></a></div>
     </div>
   </section>
 
-  <!-- ============ TRUST STRIP ============ -->
-  <section class="trust" data-i18n-aria="aria.trust" aria-label="At a glance">
-    <div class="wrap trust-row">
-      <span data-i18n="trust.mit">MIT LICENCE</span>
-      <a href="https://github.com/ryanspice/pocketmic-lan"><span data-i18n="trust.gh">ON GITHUB</span> ↗</a>
-      <span data-i18n="trust.noacc">NO ACCOUNT</span>
-      <span data-i18n="trust.nocloud">NO CLOUD RELAY</span>
-      <span data-i18n="trust.plats">ANDROID · WINDOWS</span>
-    </div>
-  </section>
-
-  <!-- ============ SETUP — 40 seconds, shown as UI ============ -->
   <section class="setup" id="setup">
     <div class="wrap">
-      <header class="sec-head rv">
-        <p class="sec-tag" data-i18n="setup.tag">QUICK START</p>
+      <header class="sec-head">
+
         <h2 data-i18n="setup.h2">Pair your phone and PC</h2>
         <p class="sec-sub" data-i18n="setup.sub">Install the Android app and Windows receiver, connect them on the same trusted network, then choose an audio output.</p>
       </header>
-      <div class="steps">
-        <div class="step rv">
-          <span class="node">01</span>
-          <h3 data-i18n="su1.h">Install the Android app</h3>
-          <p data-i18n="su1.p">Install PocketMic on your phone and grant microphone permission when you start a session.</p>
-          <div class="mock mw" aria-hidden="true">
-            <div class="mw-bar"><span>POCKETMIC</span><span class="mw-chip">LAN</span></div>
-            <div class="mw-body">
-            <p class="mw-t" data-i18n="su1.t">PocketMic · Android</p>
-              <svg class="qr" viewBox="0 0 108 108">
-                <rect class="bg" width="108" height="108"/>
-                <g class="md">
-                  <rect x="13" y="13" width="21" height="21"/><rect x="16" y="16" width="15" height="15" fill="#F4F2E9"/><rect x="19" y="19" width="9" height="9"/>
-                  <rect x="74" y="13" width="21" height="21"/><rect x="77" y="16" width="15" height="15" fill="#F4F2E9"/><rect x="80" y="19" width="9" height="9"/>
-                  <rect x="13" y="74" width="21" height="21"/><rect x="16" y="77" width="15" height="15" fill="#F4F2E9"/><rect x="19" y="80" width="9" height="9"/>
-                  <rect x="72" y="72" width="13" height="13"/><rect x="75" y="75" width="7" height="7" fill="#F4F2E9"/><rect x="77" y="77" width="3" height="3"/>
-                  <rect x="40" y="13" width="5" height="5"/><rect x="50" y="13" width="5" height="5"/><rect x="60" y="16" width="5" height="5"/><rect x="45" y="22" width="5" height="5"/><rect x="57" y="24" width="5" height="5"/><rect x="40" y="29" width="5" height="5"/><rect x="52" y="30" width="5" height="5"/><rect x="64" y="28" width="5" height="5"/>
-                  <rect x="13" y="40" width="5" height="5"/><rect x="24" y="40" width="5" height="5"/><rect x="38" y="42" width="5" height="5"/><rect x="52" y="40" width="5" height="5"/><rect x="66" y="41" width="5" height="5"/><rect x="80" y="40" width="5" height="5"/><rect x="91" y="42" width="5" height="5"/>
-                  <rect x="16" y="50" width="5" height="5"/><rect x="30" y="50" width="5" height="5"/><rect x="46" y="48" width="5" height="5"/><rect x="60" y="50" width="5" height="5"/><rect x="76" y="50" width="5" height="5"/><rect x="89" y="50" width="5" height="5"/>
-                  <rect x="13" y="60" width="5" height="5"/><rect x="28" y="61" width="5" height="5"/><rect x="44" y="60" width="5" height="5"/><rect x="58" y="62" width="5" height="5"/><rect x="72" y="60" width="5" height="5"/><rect x="88" y="61" width="5" height="5"/>
-                  <rect x="40" y="72" width="5" height="5"/><rect x="50" y="74" width="5" height="5"/><rect x="60" y="71" width="5" height="5"/><rect x="40" y="84" width="5" height="5"/><rect x="54" y="86" width="5" height="5"/><rect x="64" y="88" width="5" height="5"/><rect x="90" y="74" width="5" height="5"/><rect x="88" y="88" width="5" height="5"/><rect x="40" y="94" width="5" height="5"/><rect x="76" y="94" width="5" height="5"/>
-                </g>
-              </svg>
-              <code class="mw-url">EXAMPLE PC · PORT 9014</code>
-              <p class="mw-s" data-i18n="su1.s">NO CLOUD · NO ACCOUNT</p>
-            </div>
-          </div>
-        </div>
-        <div class="step rv" style="transition-delay:.12s">
-          <span class="node">02</span>
-          <h3 data-i18n="su2.h">Connect over your LAN</h3>
-          <p data-i18n="su2.p">Start the Windows receiver and pair the Android transmitter by QR code or manual IPv4 entry. Keep both devices on a trusted private network.</p>
-          <div class="mock mp" aria-hidden="true">
-            <div class="mp-bar">
-              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-              <span>EXAMPLE PC</span>
-            </div>
-            <div class="mp-body">
-              <span class="mp-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></svg></span>
-              <p class="mp-t">POCKETMIC</p>
-              <p class="mp-s" data-i18n="su2.ready">READY TO STREAM</p>
-              <span class="mp-btn" data-i18n="su2.btn">START MICROPHONE</span>
-              <p class="mp-n" data-i18n="su2.n">MIC PERMISSION · ASKED ONCE</p>
-            </div>
-          </div>
-        </div>
-        <div class="step rv" style="transition-delay:.24s">
-          <span class="node">03</span>
-          <h3 data-i18n="su3.h">Route audio to your app</h3>
-          <p data-i18n="su3.p">For calls, install VB-CABLE separately. Choose CABLE Input in PocketMic and CABLE Output as the microphone in your calling app.</p>
-          <div class="mock ms" aria-hidden="true">
-            <div class="ms-bar" data-i18n="su3.bar">SOUND SETTINGS</div>
-            <div class="ms-field"><span class="ms-lab" data-i18n="su3.in">Input device</span><span class="ms-cur">CABLE Output</span></div>
-            <div class="ms-dd">
-              <div class="ms-opt"><span data-i18n="su3.opt1">USB microphone</span></div>
-              <div class="ms-opt"><span data-i18n="su3.opt2">Headset</span></div>
-              <div class="ms-opt sel"><span>CABLE Output</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
-              <div class="ms-opt"><span data-i18n="su3.opt4">Line In</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ol class="instructions">
+        <li><h3>Install both apps</h3><p>Scan the download code above or get the <a href="download/android/index.html">Android APK</a>. On your PC, extract the <a href="download/windows/index.html">Windows ZIP</a> and open the receiver.</p></li>
+        <li><h3>Pair on your network</h3><p>Start the receiver and choose <strong>Pair phone</strong>. Scan the private pairing code in the Android app, then grant microphone permission and start streaming.</p></li>
+        <li><h3>Choose where audio goes</h3><p>For <a href="#dictation">dictation</a>, use the phone stream directly. For calls, <a href="technical/audio-path/index.html">connect a virtual cable</a> to your meeting app.</p></li>
+      </ol>
     </div>
   </section>
 
-  <!-- ============ Signal lab — honest about what's real ============ -->
   <section id="dictation" class="voice-typing">
     <div class="wrap">
       <div class="sec-head">
-        <p class="sec-tag">LOCAL DICTATION</p>
+
         <h2>Dictate into a Windows app</h2>
         <p>With your phone streaming, choose a speech model in the Windows receiver and enable <strong>Type in another app</strong>. Click a supported text field and use the shortcut to start and stop dictation.</p>
         <p>Speech recognition runs on your PC. Direct dictation works without a virtual audio cable.</p>
@@ -691,11 +594,11 @@ footer a:hover{color:var(--green)}
     </div>
   </section>
 
-  <section class="section-pad" id="screenshots"><div class="wrap"><header class="sec-head"><p class="sec-tag">INTERFACE ARCHIVE</p><h2>Android and the classic Windows receiver</h2><p class="sec-sub">These screenshots show the Android controls and the classic receiver. The current Windows app also has quick controls in the system tray.</p></header><div class="screens-grid"><figure><a href="assets/screenshots/android-app.png" aria-label="Open full-size Android screenshot"><img src="assets/screenshots/android-app.png" alt="Android transmitter showing pairing, capture mode, gain, and connection status" loading="lazy"></a><figcaption><strong>Android transmitter</strong><span>QR pairing · foreground service · input gain</span></figcaption></figure><figure><a href="assets/screenshots/windows-receiver.png" aria-label="Open full-size Windows screenshot"><img src="assets/screenshots/windows-receiver.png" alt="Windows receiver showing output device, voice processing, and diagnostics" loading="lazy"></a><figcaption><strong>Windows receiver</strong><span>Output routing · voice controls · session reports</span></figcaption></figure></div><div class="three-columns modes"><article><p class="sec-tag">VOICE · DEFAULT</p><h3>Calls and meetings</h3><p>Uses your phone’s own voice processing for calls and chat, without stacking another processing layer on top.</p></article><article><p class="sec-tag">CLEAN</p><h3>Unprocessed audio</h3><p>Requests the rawest capture your phone supports. Useful for recording and your own processing workflow.</p></article><article><p class="sec-tag">CUSTOM</p><h3>Desktop processing</h3><p>Clean capture with receiver-side high-pass filtering, gate, compressor, presence EQ, and limiter.</p></article></div></div></section>
+  <section class="section-pad" id="screenshots"><div class="wrap"><header class="sec-head"><h2>App screenshots</h2><p class="sec-sub">These screenshots show the Android controls and the classic receiver. The current Windows app also has quick controls in the system tray.</p></header><div class="screens-grid"><figure><a href="assets/screenshots/android-app.png" aria-label="Open full-size Android screenshot"><img src="assets/screenshots/android-app.png" alt="Android transmitter showing pairing, capture mode, gain, and connection status" loading="lazy"></a><figcaption><strong>Android transmitter</strong><span>QR pairing · foreground service · input gain</span></figcaption></figure><figure><a href="assets/screenshots/windows-receiver.png" aria-label="Open full-size Windows screenshot"><img src="assets/screenshots/windows-receiver.png" alt="Windows receiver showing output device, voice processing, and diagnostics" loading="lazy"></a><figcaption><strong>Windows receiver</strong><span>Output routing · voice controls · session reports</span></figcaption></figure></div><div class="three-columns modes"><article><h3>Calls and meetings</h3><p>Uses your phone’s own voice processing for calls and chat, without stacking another processing layer on top.</p></article><article><h3>Unprocessed audio</h3><p>Requests the rawest capture your phone supports. Useful for recording and your own processing workflow.</p></article><article><h3>Desktop processing</h3><p>Clean capture with receiver-side high-pass filtering, gate, compressor, presence EQ, and limiter.</p></article></div></div></section>
 <section class="demo" id="lab">
     <div class="wrap">
-      <header class="sec-head rv">
-        <p class="sec-tag" data-i18n="lab.tag">SIGNAL LAB</p>
+      <header class="sec-head">
+
         <h2 style="color:var(--cream)" data-i18n="lab.h2">Try the level meter</h2>
         <p class="sec-sub" data-i18n="lab.sub">An isolated browser demo. After you grant permission, its level meter reads your chosen microphone; the generated sample stays on this page. The moving link and packet-rate readout are illustrative: nothing is sent to PocketMic and no network audio is measured.</p>
       </header>
@@ -744,8 +647,8 @@ footer a:hover{color:var(--green)}
   <!-- ============ WHY ============ -->
   <section class="features" id="why">
     <div class="wrap">
-      <header class="sec-head rv">
-        <p class="sec-tag" data-i18n="why.tag">FEATURES</p>
+      <header class="sec-head">
+
         <h2 data-i18n="why.h2">How PocketMic works</h2>
       </header>
       <div class="rows">
@@ -789,7 +692,7 @@ footer a:hover{color:var(--green)}
 
 
   <!-- ============ PROTOCOL DETAILS ============ -->
-  <section class="section-pad" id="use-cases"><div class="wrap"><header class="sec-head"><p class="sec-tag">COMPARE</p><h2>Setup guides by app</h2><p class="sec-sub">Start with the devices you already have.</p></header>
+  <section class="section-pad" id="use-cases"><div class="wrap"><header class="sec-head"><h2>Setup guides by app</h2><p class="sec-sub">Start with the devices you already have.</p></header>
 <div class="phone-options">
   <article>
     <h3>Android and Windows</h3>
@@ -809,100 +712,7 @@ footer a:hover{color:var(--green)}
 
   <!-- ============ DOWNLOAD ============ -->
 
-<div class="wrap reference-list">
-    <p class="sec-tag">Technical reference</p>
-    <details class="reference" id="arch"><summary>Network diagram</summary>
-<section class="arch">
-    <div class="wrap arch-grid">
-      <div class="rv">
-        <p class="sec-tag" data-i18n="arch.tag">AUDIO PATH</p>
-        <h2 data-i18n="arch.h2">How audio reaches Windows</h2>
-        <p class="sec-sub" data-i18n="arch.sub">The Android transmitter sends encrypted UDP audio over your LAN to the Windows receiver. The receiver plays the stream to a selected Windows audio device. Internet access is not required for the audio path.</p>
-        <ul class="arch-list">
-          <li><span class="al-k" data-i18n="arch.l1k">PHONE</span><span class="al-v" data-i18n="arch.l1v">ANDROID APP · MIC CAPTURE</span></li>
-          <li><span class="al-k" data-i18n="arch.l2k">LINK</span><span class="al-v" data-i18n="arch.l2v">PCM / OPUS · UDP · LAN</span></li>
-          <li><span class="al-k" data-i18n="arch.l3k">RECEIVER</span><span class="al-v" data-i18n="arch.l3v">48 KHZ DECODE · JITTER BUFFER</span></li>
-          <li><span class="al-k" data-i18n="arch.l4k">OUTPUT</span><span class="al-v" data-i18n="arch.l4v">SELECTED WINDOWS DEVICE</span></li>
-        </ul>
-        <a class="btn btn-ghost arch-cta" href="https://github.com/ryanspice/pocketmic-lan" target="_blank" rel="noopener noreferrer"><span data-i18n="arch.cta">VIEW THE SOURCE</span></a>
-      </div>
-      <figure class="arch-fig rv" style="transition-delay:.12s">
-        <svg class="diagram" viewBox="0 0 560 470" role="img" data-i18n-aria="aria.fig" aria-label="Diagram: the Android app sends encrypted UDP audio over the LAN to the Windows receiver and selected playback device.">
-          <path class="flow" d="M128,330 C186,318 214,196 246,100"/>
-          <path class="flow" d="M336,80 C384,110 428,200 434,274"/>
-          <circle class="pkt" r="3"><animateMotion dur="2.4s" repeatCount="indefinite" path="M128,330 C186,318 214,196 246,100"/></circle>
-          <circle class="pkt" r="3"><animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite" path="M128,330 C186,318 214,196 246,100"/></circle>
-          <circle class="pkt" r="3"><animateMotion dur="2.4s" begin="-0.6s" repeatCount="indefinite" path="M336,80 C384,110 428,200 434,274"/></circle>
-          <circle class="pkt" r="3"><animateMotion dur="2.4s" begin="-1.8s" repeatCount="indefinite" path="M336,80 C384,110 428,200 434,274"/></circle>
-          <rect class="stf" x="36" y="246" width="92" height="186" rx="16"/>
-          <rect class="scr" x="45" y="256" width="74" height="166" rx="10"/>
-          <text class="sub s-lbl" x="82" y="274" text-anchor="middle" data-i18n="fig.screen">POCKETMIC LAN</text>
-          <rect class="lvl" x="66" y="318" width="8" height="12"><animate attributeName="height" values="12;24;8;20;12" dur="1.6s" repeatCount="indefinite"/><animate attributeName="y" values="318;306;322;310;318" dur="1.6s" repeatCount="indefinite"/></rect>
-          <rect class="lvl" x="80" y="310" width="8" height="20"><animate attributeName="height" values="20;10;26;14;20" dur="1.6s" repeatCount="indefinite"/><animate attributeName="y" values="310;320;304;316;310" dur="1.6s" repeatCount="indefinite"/></rect>
-          <rect class="lvl" x="94" y="314" width="8" height="16"><animate attributeName="height" values="16;8;22;12;16" dur="1.6s" repeatCount="indefinite"/><animate attributeName="y" values="314;322;308;318;314" dur="1.6s" repeatCount="indefinite"/></rect>
-          <g class="st" stroke-width="1.6">
-            <rect x="79" y="366" width="6" height="13" rx="3"/>
-            <path d="M72,375 a10,10 0 0 0 20,0"/>
-            <path d="M82,385 v7 M77,392 h10"/>
-          </g>
-          <text class="lbl" x="82" y="452" text-anchor="middle" data-i18n="fig.phone">YOUR PHONE</text>
-          <text class="sub" x="82" y="465" text-anchor="middle" data-i18n="fig.phoneSub">TRANSMITTER</text>
-          <line class="st" x1="258" y1="64" x2="250" y2="42"/><line class="st" x1="322" y1="64" x2="330" y2="42"/>
-          <circle class="fill-ink" cx="250" cy="40" r="2.5"/><circle class="fill-ink" cx="330" cy="40" r="2.5"/>
-          <rect class="stf" x="244" y="64" width="92" height="32" rx="6"/>
-          <circle class="fill-green" cx="266" cy="80" r="2.6"/><circle class="fill-green" cx="280" cy="80" r="2.6"/><circle class="fill-green" cx="294" cy="80" r="2.6"/>
-          <text class="lbl" x="290" y="120" text-anchor="middle" data-i18n="fig.router">YOUR ROUTER</text>
-          <text class="sub" x="290" y="133" text-anchor="middle" data-i18n="fig.routerSub">STAYS IN THE HALLWAY</text>
-          <rect class="stf" x="356" y="278" width="156" height="104" rx="8"/>
-          <text class="sub" x="434" y="296" text-anchor="middle" data-i18n="fig.input">OUTPUT: CABLE INPUT</text>
-          <polyline class="wave" points="368,338 380,326 392,342 404,318 416,344 428,330 440,340 452,324 464,336 476,328 488,340 500,332"/>
-          <rect class="stf" x="338" y="382" width="192" height="11" rx="5.5"/>
-          <text class="lbl" x="434" y="418" text-anchor="middle" data-i18n="fig.comp">YOUR COMPUTER</text>
-          <text class="sub" x="434" y="431" text-anchor="middle" data-i18n="fig.compSub">SELECTED WINDOWS DEVICE</text>
-          <text class="tag" x="208" y="216">OPUS · 48 kHz</text>
-          <text class="tag" x="448" y="188" data-i18n="fig.tag2">UDP · LAN-ONLY</text>
-          <text class="ms" x="452" y="262">AES-256-GCM</text>
-          <g transform="translate(438,30) rotate(-7)">
-            <rect x="0" y="0" width="126" height="42" rx="3" class="stroke-ink" fill="none" stroke-width="1.2" stroke-dasharray="3 3"/>
-            <g class="fill-ink">
-              <circle cx="28" cy="24" r="8"/><circle cx="39" cy="20" r="10"/><circle cx="50" cy="25" r="7"/>
-              <rect x="20" y="22" width="38" height="9" rx="4.5"/>
-            </g>
-            <text x="90" y="28" text-anchor="middle" style="font-size:9.5px;font-weight:500;letter-spacing:.06em" data-i18n="fig.nocloud">NO AUDIO RELAY</text>
-            <line class="strike-p" x1="6" y1="38" x2="120" y2="4"/>
-            <line class="strike-g" x1="6" y1="38" x2="120" y2="4"/>
-          </g>
-        </svg>
-      </figure>
-    </div>
-  </section>
-</details>
-    <details class="reference" id="performance"><summary>Protocol specifications</summary>
-<section class="section-pad tint"><div class="wrap"><header class="sec-head"><p class="sec-tag">Protocol</p><h2>Audio formats and latency</h2><p class="sec-sub">No dated, reproducible end-to-end latency result is established for the current release candidate. These values describe protocol framing and receiver configuration; they are not a physical-device performance benchmark.</p></header><div class="four-columns stats"><article><strong>48 <span>kHz</span></strong><h3>Mono sample rate</h3><p>Both current packet formats use 48 kHz mono audio.</p></article><article><strong>10 <span>ms</span></strong><h3>Audio frame</h3><p>Each packet carries 480 mono samples.</p></article><article><strong>768 <span>kbit/s</span></strong><h3>PCM audio payload</h3><p>Raw PCM16 audio only; the encrypted PocketMic datagram is 800 kbit/s before UDP/IP overhead.</p></article><article><strong>32–48 <span>kbit/s</span></strong><h3>Opus target bitrate</h3><p>Protocol v2 target. The macOS preview currently supports PCM v1 only.</p></article></div><div class="three-columns"><article><h3>Receiver buffering</h3><p>Playback starts after a 100 ms prebuffer by default. The prebuffer can be adjusted from 40 to 300 ms; the 220 ms high-water mark applies at the default setting and is derived from the selected prebuffer.</p></article><article><h3>Packet-loss concealment</h3><p>The receiver can conceal gaps of up to 20 packets, or 200 ms, by repeating a decaying last-good frame. This is a recovery limit, not a latency figure or guarantee.</p></article><article><h3>PCM v1 packet size</h3><p>One encrypted datagram is 1,000 bytes: 24-byte header, 960-byte PCM16 ciphertext, and 16-byte authentication tag. UDP/IP overhead is additional.</p></article></div><details class="technical"><summary>PCM v1 frame and packet details</summary><div class="packet-bar" role="img" aria-label="1000-byte PCM datagram: 24-byte header, 960-byte audio ciphertext, 16-byte authentication tag"><span>24 B</span><span>960 B · AUDIO</span><span>16 B</span></div><p class="small">A PCM16 frame contains 480 mono samples at 48 kHz: 10 ms of audio, sent 100 times per second. Opus v2 carries the same 10 ms frame duration with a variable-length encrypted payload.</p></details><aside class="release-note"><strong>Development prerelease: v0.2.1 · Apple previews are in testing.</strong> Existing unsigned macOS and iOS previews have hosted build evidence. Physical audio routing, signing and store distribution remain separate acceptance gates; see the current roadmap.</aside></div></section>
-</details>
-    <details class="reference" id="security"><summary>Security and privacy</summary>
-<section class="section-pad"><div class="wrap security-grid"><div><header class="sec-head"><p class="sec-tag">SECURITY</p><h2>Pairing and encryption</h2><p class="sec-sub">PocketMic encrypts and authenticates audio datagrams with AES-256-GCM. No account or cloud relay is required for the phone-to-PC connection.</p></header><p class="inline-note">Use a trusted private LAN. Do not port-forward the receiver; it is not a hardened internet voice service. The app you route audio into can have its own network and privacy behaviour.</p></div><dl class="security-facts"><div><dt>Pairing</dt><dd>QR code or manual IP + pairing key</dd></div><div><dt>Key derivation</dt><dd>SHA-256 of the pairing key</dd></div><div><dt>Nonce</dt><dd>Session ID + packet sequence</dd></div><div><dt>Authenticated data</dt><dd>Complete header (24-byte PCM / 28-byte Opus)</dd></div><div><dt>Android key storage</dt><dd>Encrypted preferences backed by the Keystore</dd></div></dl></div></section>
-</details>
-    <details class="reference" id="roadmap"><summary>Apple previews and release plans</summary>
-<section class="section-pad tint">
-  <div class="wrap">
-    <header class="sec-head">
-      <p class="sec-tag">NEXT · PLANNED</p>
-      <h2>Apple preview plans</h2>
-      <p class="sec-sub">The next Apple development milestone builds on existing iOS and macOS previews. Physical interoperability, Mac driver installation and routing, and reproducible tester delivery remain open.</p>
-    </header>
-    <div class="four-columns stats">
-      <article><strong>01</strong><h3>macOS receiver preview</h3><p>An unsigned universal receiver and CoreAudio virtual-microphone preview have CI build and package evidence. A physical Mac tester still needs to verify installation, recovery, and routing into a real app.</p></article>
-      <article><strong>02</strong><h3>Mobile interoperability</h3><p>The experimental iOS PCM publisher currently has simulator-build evidence only; physical-device distribution remains open. Validate Android publishers with Windows and Mac using PCM v1 on the Mac, which does not decode Opus v2.</p></article>
-      <article><strong>03</strong><h3>Language readiness</h3><p>The localization catalog tracks 21 targets, including Canadian and American English and two Kurdish varieties. The full site is currently Canadian English; its US spelling option is a preview, and Kurdish and other site translations still need completion and review.</p></article>
-      <article><strong>04</strong><h3>Release and site readiness</h3><p>Keep the selected site aligned with published downloads, checksums, and platform evidence. Website deployment needs its own exact-payload review. Apple signing and physical acceptance need separate evidence; CI previews do not establish either.</p></article>
-    </div>
-    <p class="small">See the <a class="text-link" href="roadmap/index.html">full release roadmap</a> and <a class="text-link" href="release-notes/index.html">published v0.2.1 notes</a>. Linux receiver support, consumer-mode mobile apps, and store distribution remain later or separately gated work.</p>
-  </div>
-</section>
-</details>
-  </div>
-
+<section class="wrap reference-list"><h2><a href="technical/index.html">Technical reference</a></h2><div class="manual-links"><a id="arch" href="technical/audio-path/index.html"><strong>Audio routing</strong><span>Follow the signal from Android to a Windows call, a recording or a text field.</span></a><a id="performance" href="technical/protocol/index.html"><strong>Audio protocol and buffering</strong><span>Packet sizes and buffer settings. No dated, reproducible end-to-end latency result is available.</span></a><a id="security" href="technical/security/index.html"><strong>Pairing and privacy</strong><span>What the pairing key protects, what stays on the LAN and where audio goes next.</span></a><a id="roadmap" href="technical/compatibility/index.html"><strong>Platform compatibility</strong><span>Published downloads, preview builds and the limits of current testing.</span></a></div></section>
   <section class="dl" id="download">
     <div class="wrap dl-grid rv">
       <div>
@@ -928,8 +738,8 @@ footer a:hover{color:var(--green)}
   <!-- ============ FAQ ============ -->
   <section class="faq" id="faq">
     <div class="wrap">
-      <header class="sec-head rv">
-        <p class="sec-tag" data-i18n="faq.tag">FAQ</p>
+      <header class="sec-head">
+
         <h2 data-i18n="faq.h2">Common questions</h2>
       </header>
       <div class="qa-list rv">
@@ -974,61 +784,22 @@ footer a:hover{color:var(--green)}
   </section>
 
   <!-- ============ OPEN SOURCE + COFFEE ============ -->
-  <section class="coffee" id="coffee">
-    <div class="wrap coffee-grid">
-      <div class="rv">
-        <p class="sec-tag" data-i18n="coffee.tag">OPEN SOURCE</p>
-        <h2><span data-i18n="coffee.h2a">Support </span><span data-i18n="coffee.h2span">PocketMic</span></h2>
-        <p class="lead" data-i18n="coffee.lead">PocketMic is MIT-licensed, ad-free, account-free and price-free. If it ends up on every call you take, a coffee is the entire business model — and it keeps the commits coming.</p>
-        <div class="coffee-cta">
-          <a class="btn btn-bmc" href="https://www.buymeacoffee.com/ryanspice" target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.2 11.2a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8L5.5 8z"/><path d="M4.5 8h15M8.5 5h7l1 3h-9l1-3z"/></svg>
-            <span data-i18n="coffee.cta1">BUY ME A COFFEE</span>
-          </a>
-          <a class="btn btn-ocream" href="https://github.com/ryanspice/pocketmic-lan" target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-            <span data-i18n="coffee.cta2">VIEW SOURCE ON GITHUB</span>
-          </a>
-          <a class="sponsor-lnk" href="https://github.com/sponsors/canopydigital-ca" target="_blank" rel="noopener noreferrer" data-i18n="coffee.sponsor">OR SPONSOR THE WORK &rarr;</a>
-        </div>
-        <p class="oss-links">
-          <a href="https://github.com/ryanspice/pocketmic-lan" target="_blank" rel="noopener noreferrer" data-i18n="oss.a">READ THE SOURCE</a>
-          <a href="https://github.com/ryanspice/pocketmic-lan/issues" target="_blank" rel="noopener noreferrer" data-i18n="oss.b">OPEN AN ISSUE</a>
-          <a href="https://github.com/ryanspice/pocketmic-lan/contribute" target="_blank" rel="noopener noreferrer" data-i18n="oss.c">BROWSE CONTRIBUTIONS</a>
-        </p>
-      </div>
-      <figure class="cup-fig rv" style="transition-delay:.15s">
-        <svg class="cup" viewBox="0 0 200 200" role="img" data-i18n-aria="aria.cup" aria-label="A cup of coffee">
-          <path class="steam" d="M80,64 C75,54 85,48 80,38"/>
-          <path class="steam s2" d="M100,60 C95,50 105,44 100,34"/>
-          <path class="steam s3" d="M120,64 C115,54 125,48 120,38"/>
-          <path class="ln" d="M55,84 h76 v40 a24,24 0 0 1 -24,24 h-28 a24,24 0 0 1 -24,-24 z"/>
-          <path class="ln" d="M131,92 h9 a15,15 0 0 1 0,30 h-9"/>
-          <path class="ln" d="M78,104 h30" opacity=".5"/>
-          <path class="ln" d="M48,162 h90"/>
-          <path class="ln" d="M60,172 h66" opacity=".5"/>
-        </svg>
-      </figure>
-    </div>
-  </section>
+  <section id="coffee" class="wrap project-links"><h2>Contribute</h2><p>PocketMic is free under the MIT licence. <a href="https://github.com/ryanspice/pocketmic-lan">Browse the code</a>, <a href="https://github.com/ryanspice/pocketmic-lan/contribute">find a contribution</a>, <a href="https://github.com/ryanspice/pocketmic-lan/issues">report a problem</a> or <a href="https://www.buymeacoffee.com/ryanspice">buy a coffee</a> or <a href="https://github.com/sponsors/canopydigital-ca">sponsor Canopy Digital</a>.</p></section>
 <section class="section-pad" data-release-channel="stable" id="previous-stable"><div class="wrap"><details class="technical"><summary><strong>Previous stable release · v0.1.5</strong></summary><p>Use this older pair if you need the previous stable build. Direct phone dictation requires the current version.</p><p><a href="https://github.com/ryanspice/pocketmic-lan/releases/tag/v0.1.5">Review v0.1.5 on GitHub</a> · <a href="download/index.html#previous-stable">Previous downloads and checksums</a></p><p><a href="https://github.com/ryanspice/pocketmic-lan/releases/tag/v0.1.5">v0.1.5 stable release notes</a></p></details></div></section></main>
 
-<footer>
-  <span data-i18n="foot.left">POCKETMIC — FREE SOFTWARE UNDER THE MIT LICENCE</span>
-  <nav aria-label="Footer">
-    <a href="download/index.html" data-event="cta_click" data-target="downloads">DOWNLOADS</a>
-    <a href="setup/index.html" data-event="cta_click" data-target="setup">Setup</a>
-    <a href="troubleshooting/index.html" data-event="cta_click" data-target="help">TROUBLESHOOTING</a>
-    <a href="roadmap/index.html" data-event="cta_click" data-target="roadmap">ROADMAP</a>
-    <a href="release-notes/index.html" data-event="cta_click" data-target="release">RELEASE NOTES</a>
-    <a href="privacy/index.html" data-event="cta_click" data-target="privacy">PRIVACY</a>
-    <a href="https://github.com/ryanspice/pocketmic-lan" target="_blank" rel="noopener noreferrer" data-event="external_link" data-target="github">GITHUB</a>
-    <a href="https://github.com/ryanspice/pocketmic-lan/releases" target="_blank" rel="noopener noreferrer" data-event="external_link" data-target="releases" data-i18n="foot.rel">RELEASES</a>
-    <a href="https://github.com/ryanspice/pocketmic-lan/issues" target="_blank" rel="noopener noreferrer" data-event="external_link" data-target="issues">ISSUES</a>
-    <a href="https://www.buymeacoffee.com/ryanspice" target="_blank" rel="noopener noreferrer" data-event="external_link" data-target="support" data-i18n="foot.bmc">BUY ME A COFFEE</a>
-  </nav>
-  <span data-i18n="foot.right">A CANOPY DIGITAL PROJECT</span>
-</footer>
+<footer class="site-directory">
+<div class="directory-inner">
+<div class="directory-lead"><a href="index.html">PocketMic LAN</a><p>Open-source microphone and dictation software for Android and Windows.</p></div>
+<nav aria-label="PocketMic"><h2>PocketMic</h2><a href="download/index.html">Download</a><a href="download/android/index.html">Android APK</a><a href="download/windows/index.html">Windows receiver</a><a href="setup/index.html">Setup</a><a href="troubleshooting/index.html">Troubleshooting</a><a href="release-notes/index.html">Release notes</a></nav>
+<nav aria-label="Guides"><h2>Guides</h2><a href="use-cases/discord/index.html">Discord</a><a href="use-cases/obs/index.html">OBS Studio</a><a href="use-cases/meetings/index.html">Meetings</a><a href="index.html#dictation">Dictation</a><a href="index.html#lab">Signal lab</a><a href="index.html#faq">Questions</a></nav>
+<nav aria-label="Technical"><h2>Technical</h2><a href="technical/index.html">Reference</a><a href="technical/audio-path/index.html">Audio routing</a><a href="technical/protocol/index.html">Protocol</a><a href="technical/security/index.html">Pairing and privacy</a><a href="technical/compatibility/index.html">Compatibility</a><a href="roadmap/index.html">Roadmap</a></nav>
+<nav aria-label="Ryan Spice"><h2>Ryan Spice</h2><a href="https://ryanspice.com/">Portfolio</a><a href="https://blog.ryanspice.com/">Blog</a><a href="https://canopydigital.ca/">Canopy Digital</a><a href="https://github.com/ryanspice">GitHub</a><a href="https://www.buymeacoffee.com/ryanspice">Buy Me a Coffee</a></nav>
+</div>
+<div class="directory-base"><span>Made by <a href="https://ryanspice.com/">Ryan Spice</a> at <a href="https://canopydigital.ca/">Canopy Digital</a></span>
+<a href="privacy/index.html">Privacy and terms</a>
+<a href="https://github.com/ryanspice/pocketmic-lan">Source code</a>
+<a href="https://github.com/ryanspice/pocketmic-lan/releases">Releases</a>
+<a href="https://github.com/ryanspice/pocketmic-lan/issues">Report an issue</a></div></footer>
 
 <script src="assets/marketing-home.js" defer></script>
 <script src="assets/subsite.js" defer></script>

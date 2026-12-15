@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pairing and privacy | PocketMic LAN</title><meta name="description" content="What the pairing key protects, what stays on the LAN and where audio goes next."><link rel="canonical" href="https://canopydigital.ca/sites/pocketmic-lan/technical/security/">
+<link rel="stylesheet" href="../../assets/subsite.css"><script src="../../assets/subsite.js" defer></script><script src="../../assets/site-locale.js" defer></script><link rel="stylesheet" href="../../assets/directory.css"></head>
+<body data-root="../../" data-page="manual"><a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../../index.html" aria-label="PocketMic LAN home"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></span><span>PocketMic<span class="brand-sub">LAN</span></span></a><nav class="main-nav" id="primary-nav" aria-label="Primary navigation"><a href="../../index.html#use-cases">Use cases</a><a href="../../setup/index.html">Setup guide</a><a href="../../download/index.html">Downloads</a><a href="../../technical/index.html" aria-current="page">Technical</a></nav><div class="header-cta"><a href="../../download/index.html" class="btn primary small" data-event="cta_click" data-target="downloads">Get the apps <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></a></div><button type="button" class="nav-toggle" aria-controls="primary-nav" aria-expanded="false" aria-label="Open navigation"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></header>
+<main id="main" class="manual"><nav aria-label="Breadcrumb"><a href="../../index.html">PocketMic</a> / <a href="../index.html">Technical reference</a></nav>
+<h1>Pairing and privacy</h1>
+<h2>Two different QR codes</h2>
+<p>The download QR on this website contains a public GitHub APK link. The pairing QR shown by your Windows receiver contains private connection information. Only scan the receiver code with the phone you intend to connect. Keep it out of screenshots and support posts.</p>
+<p>For manual pairing, enter the receiver’s private IPv4 address, audio port and matching key. If someone else has seen the key, generate a replacement in the receiver and pair your phone again.</p>
+<h2>How audio is protected</h2>
+<p>The apps derive a 256-bit key by hashing the pairing key with SHA-256. Use a long, unique, randomly generated key. Anyone with the same secret can act as a paired sender.</p>
+<p>Audio uses AES-256-GCM. The nonce combines the session identifier and packet sequence. The full header is authenticated alongside the encrypted payload. The receiver rejects audio that fails authentication. Encryption does not hide the IP addresses of the devices or the timing of packets.</p>
+<h2>Network access</h2>
+<p>Use a trusted private LAN. Allow the receiver on the private Windows network profile and leave router port forwarding disabled. Guest Wi-Fi may prevent devices from reaching one another even when both have internet access.</p>
+<h2>After the receiver</h2>
+<p>Local dictation runs on the computer after model download. A transcript typed into a browser, cloud document or messaging app follows that app’s storage and sync settings. The same applies to a meeting app that transmits the microphone stream.</p>
+<p>The website’s level meter is separate from the receiver. It requests permission only for a browser microphone test. Read the <a href="../../privacy/index.html">privacy page</a> for browser storage and external requests.</p>
+
+<p><a href="../../setup/index.html">Setup guide</a> · <a href="../../troubleshooting/index.html">Troubleshooting</a></p></main><footer class="site-directory">
+<div class="directory-inner">
+<div class="directory-lead"><a href="../../index.html">PocketMic LAN</a><p>Open-source microphone and dictation software for Android and Windows.</p></div>
+<nav aria-label="PocketMic"><h2>PocketMic</h2><a href="../../download/index.html">Download</a><a href="../../download/android/index.html">Android APK</a><a href="../../download/windows/index.html">Windows receiver</a><a href="../../setup/index.html">Setup</a><a href="../../troubleshooting/index.html">Troubleshooting</a><a href="../../release-notes/index.html">Release notes</a></nav>
+<nav aria-label="Guides"><h2>Guides</h2><a href="../../use-cases/discord/index.html">Discord</a><a href="../../use-cases/obs/index.html">OBS Studio</a><a href="../../use-cases/meetings/index.html">Meetings</a><a href="../../index.html#dictation">Dictation</a><a href="../../index.html#lab">Signal lab</a><a href="../../index.html#faq">Questions</a></nav>
+<nav aria-label="Technical"><h2>Technical</h2><a href="../../technical/index.html">Reference</a><a href="../../technical/audio-path/index.html">Audio routing</a><a href="../../technical/protocol/index.html">Protocol</a><a href="../../technical/security/index.html">Pairing and privacy</a><a href="../../technical/compatibility/index.html">Compatibility</a><a href="../../roadmap/index.html">Roadmap</a></nav>
+<nav aria-label="Ryan Spice"><h2>Ryan Spice</h2><a href="https://ryanspice.com/">Portfolio</a><a href="https://blog.ryanspice.com/">Blog</a><a href="https://canopydigital.ca/">Canopy Digital</a><a href="https://github.com/ryanspice">GitHub</a><a href="https://www.buymeacoffee.com/ryanspice">Buy Me a Coffee</a></nav>
+</div>
+<div class="directory-base"><span>Made by <a href="https://ryanspice.com/">Ryan Spice</a> at <a href="https://canopydigital.ca/">Canopy Digital</a></span>
+<a href="../../privacy/index.html">Privacy and terms</a>
+<a href="https://github.com/ryanspice/pocketmic-lan">Source code</a>
+<a href="https://github.com/ryanspice/pocketmic-lan/releases">Releases</a>
+<a href="https://github.com/ryanspice/pocketmic-lan/issues">Report an issue</a></div></footer></body></html>

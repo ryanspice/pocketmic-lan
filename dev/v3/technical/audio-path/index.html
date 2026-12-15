@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio routing | PocketMic LAN</title><meta name="description" content="Follow the signal from Android to a Windows call, a recording or a text field."><link rel="canonical" href="https://canopydigital.ca/sites/pocketmic-lan/technical/audio-path/">
+<link rel="stylesheet" href="../../assets/subsite.css"><script src="../../assets/subsite.js" defer></script><script src="../../assets/site-locale.js" defer></script><link rel="stylesheet" href="../../assets/directory.css"></head>
+<body data-root="../../" data-page="manual"><a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../../index.html" aria-label="PocketMic LAN home"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></span><span>PocketMic<span class="brand-sub">LAN</span></span></a><nav class="main-nav" id="primary-nav" aria-label="Primary navigation"><a href="../../index.html#use-cases">Use cases</a><a href="../../setup/index.html">Setup guide</a><a href="../../download/index.html">Downloads</a><a href="../../technical/index.html" aria-current="page">Technical</a></nav><div class="header-cta"><a href="../../download/index.html" class="btn primary small" data-event="cta_click" data-target="downloads">Get the apps <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></a></div><button type="button" class="nav-toggle" aria-controls="primary-nav" aria-expanded="false" aria-label="Open navigation"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></header>
+<main id="main" class="manual"><nav aria-label="Breadcrumb"><a href="../../index.html">PocketMic</a> / <a href="../index.html">Technical reference</a></nav>
+<h1>Audio routing</h1>
+<h2>From the phone to the receiver</h2>
+<p>Start the receiver and pair the phone on the same private network. The phone captures mono audio and sends it to the selected computer in encrypted UDP packets. The default audio port is 49500. The control channel uses the next port, normally 49501. A discovery result confirms that the receiver can be found. Check the receiver’s level meter while speaking to confirm that audio is arriving.</p>
+<p>The receiver authenticates packets, checks the session and packet order, and decodes audio. After that, the destination depends on what you want to do.</p>
+<figure class="audio-diagram"><svg class="diagram" viewBox="0 0 560 470" role="img" aria-label="Diagram: the Android app sends encrypted UDP audio over the LAN to the Windows receiver and selected playback device.">
+          <path class="flow" d="M128,330 C186,318 214,196 246,100"/>
+          <path class="flow" d="M336,80 C384,110 428,200 434,274"/>
+          <circle class="pkt" r="3"><animateMotion dur="2.4s" repeatCount="indefinite" path="M128,330 C186,318 214,196 246,100"/></circle>
+          <circle class="pkt" r="3"><animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite" path="M128,330 C186,318 214,196 246,100"/></circle>
+          <circle class="pkt" r="3"><animateMotion dur="2.4s" begin="-0.6s" repeatCount="indefinite" path="M336,80 C384,110 428,200 434,274"/></circle>
+          <circle class="pkt" r="3"><animateMotion dur="2.4s" begin="-1.8s" repeatCount="indefinite" path="M336,80 C384,110 428,200 434,274"/></circle>
+          <rect class="stf" x="36" y="246" width="92" height="186" rx="16"/>
+          <rect class="scr" x="45" y="256" width="74" height="166" rx="10"/>
+          <text class="sub s-lbl" x="82" y="274" text-anchor="middle">POCKETMIC LAN</text>
+          <rect class="lvl" x="66" y="318" width="8" height="12"><animate attributeName="height" values="12;24;8;20;12" dur="1.6s" repeatCount="indefinite"/><animate attributeName="y" values="318;306;322;310;318" dur="1.6s" repeatCount="indefinite"/></rect>
+          <rect class="lvl" x="80" y="310" width="8" height="20"><animate attributeName="height" values="20;10;26;14;20" dur="1.6s" repeatCount="indefinite"/><animate attributeName="y" values="310;320;304;316;310" dur="1.6s" repeatCount="indefinite"/></rect>
+          <rect class="lvl" x="94" y="314" width="8" height="16"><animate attributeName="height" values="16;8;22;12;16" dur="1.6s" repeatCount="indefinite"/><animate attributeName="y" values="314;322;308;318;314" dur="1.6s" repeatCount="indefinite"/></rect>
+          <g class="st" stroke-width="1.6">
+            <rect x="79" y="366" width="6" height="13" rx="3"/>
+            <path d="M72,375 a10,10 0 0 0 20,0"/>
+            <path d="M82,385 v7 M77,392 h10"/>
+          </g>
+          <text class="lbl" x="82" y="452" text-anchor="middle">YOUR PHONE</text>
+          <text class="sub" x="82" y="465" text-anchor="middle">TRANSMITTER</text>
+          <line class="st" x1="258" y1="64" x2="250" y2="42"/><line class="st" x1="322" y1="64" x2="330" y2="42"/>
+          <circle class="fill-ink" cx="250" cy="40" r="2.5"/><circle class="fill-ink" cx="330" cy="40" r="2.5"/>
+          <rect class="stf" x="244" y="64" width="92" height="32" rx="6"/>
+          <circle class="fill-green" cx="266" cy="80" r="2.6"/><circle class="fill-green" cx="280" cy="80" r="2.6"/><circle class="fill-green" cx="294" cy="80" r="2.6"/>
+          <text class="lbl" x="290" y="120" text-anchor="middle">YOUR ROUTER</text>
+          <text class="sub" x="290" y="133" text-anchor="middle">PRIVATE NETWORK</text>
+          <rect class="stf" x="356" y="278" width="156" height="104" rx="8"/>
+          <text class="sub" x="434" y="296" text-anchor="middle">OUTPUT: CABLE INPUT</text>
+          <polyline class="wave" points="368,338 380,326 392,342 404,318 416,344 428,330 440,340 452,324 464,336 476,328 488,340 500,332"/>
+          <rect class="stf" x="338" y="382" width="192" height="11" rx="5.5"/>
+          <text class="lbl" x="434" y="418" text-anchor="middle">YOUR COMPUTER</text>
+          <text class="sub" x="434" y="431" text-anchor="middle">SELECTED WINDOWS DEVICE</text>
+          <text class="tag" x="208" y="216">OPUS · 48 kHz</text>
+          <text class="tag" x="448" y="188">UDP · LAN-ONLY</text>
+          <text class="ms" x="452" y="262">AES-256-GCM</text>
+          <g transform="translate(438,30) rotate(-7)">
+            <rect x="0" y="0" width="126" height="42" rx="3" class="stroke-ink" fill="none" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <g class="fill-ink">
+              <circle cx="28" cy="24" r="8"/><circle cx="39" cy="20" r="10"/><circle cx="50" cy="25" r="7"/>
+              <rect x="20" y="22" width="38" height="9" rx="4.5"/>
+            </g>
+            <text x="90" y="28" text-anchor="middle" style="font-size:9.5px;font-weight:500;letter-spacing:.06em">NO AUDIO RELAY</text>
+            <line class="strike-p" x1="6" y1="38" x2="120" y2="4"/>
+            <line class="strike-g" x1="6" y1="38" x2="120" y2="4"/>
+          </g>
+        </svg><figcaption>Example playback route through CABLE Input. Direct dictation branches off inside the receiver.</figcaption></figure>
+<h2>Dictate directly into a text field</h2>
+<p>Choose the phone as the dictation source and download a speech model in the receiver. Enable <strong>Type in another app</strong>, place the cursor in an editable field and press <kbd>Ctrl + Alt + D</kbd>. Press it again to finish the last phrase. The recognizer receives phone audio directly, so this path needs no virtual cable.</p>
+<p>If text stops appearing, check the transcript in PocketMic before repeating yourself. Changing focus or using an unsupported field can interrupt typing. Start a new session in the intended field.</p>
+<h2>Send audio to Discord, OBS or a meeting</h2>
+<p>Windows applications expect a recording device. If you use the separately installed VB-CABLE, its two endpoint names describe opposite ends of the same connection.</p>
+<dl><dt>PocketMic playback device</dt><dd>CABLE Input receives the decoded stream.</dd><dt>Microphone in the destination app</dt><dd>CABLE Output supplies that stream to the app.</dd><dt>Speaker monitoring</dt><dd>Use headphones to check the signal without feeding the sound back into the phone.</dd></dl>
+<p>Choose the microphone in your calling app first. You can leave the Windows default unchanged. For a silent call, compare the receiver meter, Windows recording meter and the app’s microphone test in that order. The first meter that stays flat identifies which connection to check.</p>
+
+<p><a href="../../setup/index.html">Setup guide</a> · <a href="../../troubleshooting/index.html">Troubleshooting</a></p></main><footer class="site-directory">
+<div class="directory-inner">
+<div class="directory-lead"><a href="../../index.html">PocketMic LAN</a><p>Open-source microphone and dictation software for Android and Windows.</p></div>
+<nav aria-label="PocketMic"><h2>PocketMic</h2><a href="../../download/index.html">Download</a><a href="../../download/android/index.html">Android APK</a><a href="../../download/windows/index.html">Windows receiver</a><a href="../../setup/index.html">Setup</a><a href="../../troubleshooting/index.html">Troubleshooting</a><a href="../../release-notes/index.html">Release notes</a></nav>
+<nav aria-label="Guides"><h2>Guides</h2><a href="../../use-cases/discord/index.html">Discord</a><a href="../../use-cases/obs/index.html">OBS Studio</a><a href="../../use-cases/meetings/index.html">Meetings</a><a href="../../index.html#dictation">Dictation</a><a href="../../index.html#lab">Signal lab</a><a href="../../index.html#faq">Questions</a></nav>
+<nav aria-label="Technical"><h2>Technical</h2><a href="../../technical/index.html">Reference</a><a href="../../technical/audio-path/index.html">Audio routing</a><a href="../../technical/protocol/index.html">Protocol</a><a href="../../technical/security/index.html">Pairing and privacy</a><a href="../../technical/compatibility/index.html">Compatibility</a><a href="../../roadmap/index.html">Roadmap</a></nav>
+<nav aria-label="Ryan Spice"><h2>Ryan Spice</h2><a href="https://ryanspice.com/">Portfolio</a><a href="https://blog.ryanspice.com/">Blog</a><a href="https://canopydigital.ca/">Canopy Digital</a><a href="https://github.com/ryanspice">GitHub</a><a href="https://www.buymeacoffee.com/ryanspice">Buy Me a Coffee</a></nav>
+</div>
+<div class="directory-base"><span>Made by <a href="https://ryanspice.com/">Ryan Spice</a> at <a href="https://canopydigital.ca/">Canopy Digital</a></span>
+<a href="../../privacy/index.html">Privacy and terms</a>
+<a href="https://github.com/ryanspice/pocketmic-lan">Source code</a>
+<a href="https://github.com/ryanspice/pocketmic-lan/releases">Releases</a>
+<a href="https://github.com/ryanspice/pocketmic-lan/issues">Report an issue</a></div></footer></body></html>

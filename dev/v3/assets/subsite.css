@@ -42,11 +42,11 @@
 
 /* Companion pages use the receiver's dark palette. */
 :root{
- --bg:#0b1715;--panel:#122823;--panel-2:#19352e;--ink:#f1fff8;
- --muted:#b0c9c1;--quiet:#a2bbb3;--line:#29443c;--accent:#e2f076;
+ --bg:#101819;--panel:#172425;--panel-2:#19352e;--ink:#f1fff8;
+ --muted:#b0c9c1;--quiet:#a2bbb3;--line:#29443c;--accent:#9adfce;
  --accent-ink:#09261d;--max:1200px;--radius:24px
 }
-.site-header{background:#0b1715f5}
+.site-header{background:#101819f5}
 .brand-sub{display:none}
 .brand-mark{border-radius:9px}
 .btn{border-radius:5px}
@@ -57,7 +57,7 @@
 [data-page="downloads"] .page-hero .lede{margin:0;max-width:75ch;font-size:1.08rem}
 [data-page="downloads"] .page-hero + .page-section{padding-top:26px;border-top:none}
 .download-card{padding:clamp(20px,2.4vw,34px);background:var(--panel);border-radius:10px}
-.download-card .icon-box{background:#e2f07612;color:var(--accent);border-radius:6px;margin-bottom:20px;width:48px;height:48px}
+.download-card .icon-box{background:#9adfce12;color:var(--accent);border-radius:6px;margin-bottom:20px;width:48px;height:48px}
 .download-card .btn{min-height:52px}
 @media(min-width:701px) and (max-width:1024px){
  .header-row{gap:12px;flex-wrap:wrap;padding-block:12px}

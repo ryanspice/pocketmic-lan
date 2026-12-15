@@ -42,7 +42,7 @@
 }
 </script>
 <script src="../app.js" defer></script>
-<script src="../assets/site-locale.js" defer></script></head>
+<script src="../assets/site-locale.js" defer></script><link rel="stylesheet" href="../assets/directory.css"></head>
 <body class="roadmap-page">
 <a class="skip" href="#main">Skip to content</a>
 
@@ -79,8 +79,8 @@
 <!-- HERO -->
 <section class="hero" style="padding-bottom:3rem">
   <div class="wrap">
-    <p class="eyebrow"><span class="eyebrow-rule"></span>Roadmap</p>
-    <h1 style="max-width:14ch">Where we are.<br><em>Where we're going.</em></h1>
+
+    <h1 style="max-width:14ch">Development roadmap</h1>
     <p class="tagline" style="max-width:55ch">PocketMic is early software with a clear direction. Here's the competitive landscape, what works today, and what's planned next.</p>
     <div class="roadmap-stats">
       <div class="roadmap-stat"><strong>v0.2.1</strong><span>Development prerelease</span></div>
@@ -94,7 +94,7 @@
 <!-- COMPETITIVE LANDSCAPE -->
 <section class="section" id="competitors">
   <div class="wrap">
-    <p class="sec-eyebrow">Competitive landscape</p>
+
     <h2>How phone-as-mic solutions compare</h2>
     <p class="lede">There are several ways to use your phone as a microphone. Each has tradeoffs. PocketMic's audio hop uses encrypted LAN transport; the destination app and other network traffic are outside that boundary.</p>
     <div class="compare-table-wrap">
@@ -130,7 +130,7 @@
 <!-- CURRENT STATE -->
 <section class="section section-alt" id="current">
   <div class="wrap">
-    <p class="sec-eyebrow">Current state</p><h2>Published channels and open acceptance</h2>
+    <h2>Published channels and open acceptance</h2>
     <p class="lede">Development prerelease · v0.2.1 is the default Android and Windows download. It adds direct phone dictation, live drafts, voice commands and optional sign-in startup.</p>
     <p data-source-baseline="v0.1.6">v0.1.6 is a historical source baseline, superseded by the consolidated development release. It is not an upcoming milestone.</p>
     <div class="status-grid">
@@ -156,12 +156,12 @@
   </div>
 </section>
 <section class="section" data-release-channel="stable" id="previous-stable">
- <div class="wrap"><p class="sec-eyebrow">Release history</p><h2>Previous stable release · v0.1.5</h2>
+ <div class="wrap"><h2>Previous stable release · v0.1.5</h2>
  <p><a href="https://github.com/ryanspice/pocketmic-lan/releases/tag/v0.1.5">Previous downloads and checksums</a></p></div>
 </section>
 <!-- ROADMAP TIMELINE -->
 <section class="section" id="roadmap"><div class="wrap">
- <p class="sec-eyebrow">Roadmap</p><h2>What comes next</h2>
+ <h2>What comes next</h2>
  <div class="timeline">
   <div class="timeline-item timeline-next"><div class="timeline-marker"></div><div class="timeline-content">
    <div class="timeline-header"><span class="timeline-badge" data-next-milestone="v0.1.8">Apple</span><span class="timeline-status">Goals carried forward from the v0.1.8 plan</span></div>
@@ -185,7 +185,7 @@
 <!-- COMMUNITY REQUESTS -->
 <section class="section section-alt" id="community">
   <div class="wrap">
-    <p class="sec-eyebrow">Community</p>
+
     <h2>What people ask for</h2>
     <p class="lede">Based on competitor reviews, Reddit threads, and user feedback.</p>
     <div class="faq-grid">
@@ -228,7 +228,7 @@
 <!-- CONTRIBUTE -->
 <section class="section">
   <div class="wrap" style="text-align:center">
-    <p class="sec-eyebrow" style="justify-content:center">Open source</p>
+
     <h2>Help shape the roadmap</h2>
     <p class="lede" style="margin-inline:auto;max-width:55ch;text-align:center">PocketMic is MIT licensed. Feature requests, bug reports, and pull requests are welcome.</p>
     <div class="cta-row" style="justify-content:center;margin-top:1.5rem">
@@ -240,21 +240,19 @@
 
 </main>
 
-<footer class="site-footer">
-  <div class="wrap footer-inner">
-    <div>
-      <p class="f-brand">PocketMic <span>LAN</span></p>
-      <p class="f-version">Open source · MIT License</p>
-    </div>
-    <div class="f-links">
-      <a href="https://github.com/ryanspice/pocketmic-lan">GitHub</a>
-      <a href="../index.html">Home</a>
-      <a href="../technical/index.html">Technical</a>
-      <a href="../privacy/index.html">Privacy</a>
-    </div>
-    <p class="f-legal">Copyright &copy; <span id="year">2026</span> Ryan Spice-Finnie · <a href="https://github.com/ryanspice/pocketmic-lan/blob/master/LICENSE">MIT License</a></p>
-  </div>
-</footer>
+<footer class="site-directory">
+<div class="directory-inner">
+<div class="directory-lead"><a href="../index.html">PocketMic LAN</a><p>Open-source microphone and dictation software for Android and Windows.</p></div>
+<nav aria-label="PocketMic"><h2>PocketMic</h2><a href="../download/index.html">Download</a><a href="../download/android/index.html">Android APK</a><a href="../download/windows/index.html">Windows receiver</a><a href="../setup/index.html">Setup</a><a href="../troubleshooting/index.html">Troubleshooting</a><a href="../release-notes/index.html">Release notes</a></nav>
+<nav aria-label="Guides"><h2>Guides</h2><a href="../use-cases/discord/index.html">Discord</a><a href="../use-cases/obs/index.html">OBS Studio</a><a href="../use-cases/meetings/index.html">Meetings</a><a href="../index.html#dictation">Dictation</a><a href="../index.html#lab">Signal lab</a><a href="../index.html#faq">Questions</a></nav>
+<nav aria-label="Technical"><h2>Technical</h2><a href="../technical/index.html">Reference</a><a href="../technical/audio-path/index.html">Audio routing</a><a href="../technical/protocol/index.html">Protocol</a><a href="../technical/security/index.html">Pairing and privacy</a><a href="../technical/compatibility/index.html">Compatibility</a><a href="../roadmap/index.html">Roadmap</a></nav>
+<nav aria-label="Ryan Spice"><h2>Ryan Spice</h2><a href="https://ryanspice.com/">Portfolio</a><a href="https://blog.ryanspice.com/">Blog</a><a href="https://canopydigital.ca/">Canopy Digital</a><a href="https://github.com/ryanspice">GitHub</a><a href="https://www.buymeacoffee.com/ryanspice">Buy Me a Coffee</a></nav>
+</div>
+<div class="directory-base"><span>Made by <a href="https://ryanspice.com/">Ryan Spice</a> at <a href="https://canopydigital.ca/">Canopy Digital</a></span>
+<a href="../privacy/index.html">Privacy and terms</a>
+<a href="https://github.com/ryanspice/pocketmic-lan">Source code</a>
+<a href="https://github.com/ryanspice/pocketmic-lan/releases">Releases</a>
+<a href="https://github.com/ryanspice/pocketmic-lan/issues">Report an issue</a></div></footer>
 
 <div class="mobile-cta">
   <p><strong>Android + Windows</strong>Free · Open source</p>

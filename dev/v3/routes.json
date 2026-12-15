@@ -110,5 +110,33 @@
     "url": "https://canopydigital.ca/sites/pocketmic-lan/policy.html",
     "title": "Privacy and terms — PocketMic LAN",
     "noindex": true
+  },
+  {
+    "key": "guide-audio-path",
+    "path": "technical/audio-path/index.html",
+    "url": "https://canopydigital.ca/sites/pocketmic-lan/technical/audio-path/",
+    "title": "Audio routing | PocketMic LAN",
+    "noindex": false
+  },
+  {
+    "key": "guide-protocol",
+    "path": "technical/protocol/index.html",
+    "url": "https://canopydigital.ca/sites/pocketmic-lan/technical/protocol/",
+    "title": "Audio protocol and buffering | PocketMic LAN",
+    "noindex": false
+  },
+  {
+    "key": "guide-security",
+    "path": "technical/security/index.html",
+    "url": "https://canopydigital.ca/sites/pocketmic-lan/technical/security/",
+    "title": "Pairing and privacy | PocketMic LAN",
+    "noindex": false
+  },
+  {
+    "key": "guide-compatibility",
+    "path": "technical/compatibility/index.html",
+    "url": "https://canopydigital.ca/sites/pocketmic-lan/technical/compatibility/",
+    "title": "Platform compatibility | PocketMic LAN",
+    "noindex": false
   }
 ]
