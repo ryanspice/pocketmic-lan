@@ -84,7 +84,7 @@
    .demo{min-height:0}
   </style></noscript>
   <section class="launch" aria-labelledby="title">
-    <div class="launch-art"></div>
+    <div class="launch-art" aria-hidden="true"><canvas id="glass-light" width="480" height="160"></canvas></div>
     <div class="wrap launch-layout">
       <div class="launch-copy">
         <h1 id="title">PocketMic</h1>
@@ -102,20 +102,83 @@
               <span>9:41</span><i></i>
               <svg viewBox="0 0 56 14" fill="currentColor"><path d="M1 3Q9-3 17 3L9 13Z M20 12 31 1v11Z"/><rect x="35.5" y="2.5" width="17" height="9" rx="2" stroke="currentColor" fill="none"/><rect x="37.5" y="4.3" rx="1" width="12" height="5.4"/><path d="M54 5h1v4h-1z"/></svg>
             </div>
-            <div class="phone-title">PocketMic <span>Demo</span></div>
-            <div class="phone-meter">
-              <div id="phone-status" role="status">Demo PC · Ready</div>
-              <span id="phone-clock" role="timer">00:00</span>
-              <canvas id="phone-wave" aria-hidden="true" width="640" height="240"></canvas>
-              <span id="phone-detail">Simulated audio</span>
+            <div class="phone-title">
+              <strong id="phone-heading">PocketMic</strong>
+              <span>Demo</span>
+              <button type="button" id="phone-settings" aria-expanded="false" aria-controls="phone-panel" aria-label="Open demo settings and diagnostics" title="Settings and diagnostics">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9">
+                  <path d="M9.6 3 10 1.8h4l.7 2.7 2.1 1.2 2.7-.7 2 3.5-2 2v3l2 2-2 3.5-2.7-.7-2.1 1.2-.7 2.7h-4l-.7-2.7-2.1-1.2-2.7.7-2-3.5 2-2v-3l-2-2 2-3.5 2.7.7 2.1-1.2Z"/>
+                  <circle cx="12" cy="12" r="3.5"/>
+                </svg>
+              </button>
             </div>
-            <div class="phone-source" role="group" aria-label="Demo input">
-              <button type="button" id="phone-sample" aria-pressed="true">Sample</button>
-              <button type="button" id="phone-local" aria-pressed="false">My mic</button>
+            <div id="phone-face">
+              <div class="phone-meter">
+                <div id="phone-status" role="status">Demo PC · Ready</div>
+                <span id="phone-clock" role="timer">00:00</span>
+                <canvas id="phone-wave" aria-label="Rotate phone with the arrow keys" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="0" role="slider" tabindex="0" title="Drag sideways or use the arrow keys to rotate" width="640" height="240"></canvas>
+                <div class="phone-track" aria-hidden="true"><i id="phone-strength"></i></div>
+                <span id="phone-detail">Voice · PCM</span>
+              </div>
+              <div class="phone-source" role="group" aria-label="Demo input">
+                <button type="button" id="phone-sample" aria-pressed="true">Sample</button>
+                <button type="button" id="phone-local" aria-pressed="false">My mic</button>
+              </div>
+              <label class="phone-gain" for="phone-level">Input gain <output for="phone-level">1.0×</output>
+                <input type="range" id="phone-level" min="5" max="30" value="10" aria-valuetext="1.0×">
+              </label>
             </div>
-            <label class="phone-gain" for="phone-level">Input gain <output for="phone-level">1.0×</output>
-              <input type="range" id="phone-level" min="5" max="30" value="10" aria-valuetext="1.0×">
-            </label>
+            <div id="phone-panel" role="region" aria-label="Demo settings and diagnostics" hidden>
+              <details name="demo-options">
+                <summary>Audio</summary>
+                <label for="demo-mode">Capture mode</label>
+                <select id="demo-mode">
+                  <option value="clean">Clean</option>
+                  <option value="voice" selected>Voice</option>
+                  <option value="custom">Custom</option>
+                </select>
+                <p id="mode-note">Uses the phone’s voice processing.</p>
+                <div id="demo-filters" hidden></div>
+                <label for="demo-codec">Audio codec</label>
+                <select id="demo-codec">
+                  <option value="pcm">PCM</option>
+                  <option value="opus">Opus</option>
+                </select>
+                <p id="codec-note">Compatible · 768 kbit/s</p>
+                <p id="sample-note">These settings only affect the demo.</p>
+              </details>
+              <details name="demo-options">
+                <summary>Pairing</summary>
+                <p>The sample is paired with Demo PC. In the app, Auto-connect finds your paired receiver.</p>
+                <dl>
+                  <dt>PC IP address</dt><dd>192.0.2.10</dd>
+                  <dt>UDP port</dt><dd>49500</dd>
+                  <dt>Pairing key</dt><dd>••••••••</dd>
+                </dl>
+                <a href="setup/index.html">Pair your own PC</a>
+              </details>
+              <details name="demo-options">
+                <summary>Diagnostics</summary>
+                <dl class="readings">
+                  <dt>Source</dt><dd id="demo-source">Sample</dd>
+                  <dt>State</dt><dd id="demo-state">Ready</dd>
+                  <dt>Level</dt><dd id="demo-db">—</dd>
+                  <dt>Gain</dt><dd id="demo-gain">1.0×</dd>
+                  <dt>Packets</dt><dd id="demo-packets">0</dd>
+                </dl>
+                <p>Packet counts are simulated. Audio stays in your browser.</p>
+                <a href="#lab">Open Mic check</a>
+              </details>
+              <details name="demo-options">
+                <summary>App info</summary>
+                <p>PocketMic sends microphone audio from Android to Windows over a private network.</p>
+                <a href="assets/screenshots/android-app.png" data-image-preview>View Android screen</a>
+                <a href="technical/audio-path/index.html">Audio routing</a>
+                <a href="technical/protocol/index.html">Protocol details</a>
+                <a href="technical/security/index.html">Pairing and privacy</a>
+              </details>
+              <label class="pause-label">Pause motion<input id="pause-motion" type="checkbox"></label>
+            </div>
             <button type="button" id="phone-start">
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></svg>
               <span>Start</span>

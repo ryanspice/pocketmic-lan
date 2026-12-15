@@ -75,6 +75,229 @@ let surface = 'lab';
 let pending = false;
 let lastBar = 0;
 
+// The virtual handset responds to a light hover or an intentional drag.
+// Drag the glass around the controls. Forms and vertical scrolling stay native.
+function createStage() {
+  const art = $('.launch-art');
+  const canvas = $('#glass-light');
+  const ctx = canvas.getContext('2d');
+  const reflections = new Float32Array(65);
+  const pause = $('#pause-motion');
+  const {width, height} = canvas;
+  const compact = matchMedia('(max-width:740px)');
+  let paused = pause.checked;
+  let frame = 0, previous = 0, onScreen = false;
+  let x = 0, y = 0, aimX = 0, aimY = 0, drag = null, energy = 0, lit = 0;
+  let level = 0, gesture = 0, lastPaint = 0;
+
+  function aim(dx, dy) {
+    aimX = clamp(dx, -1, 1);
+    aimY = clamp(dy, -1, 1);
+    phoneCanvas.setAttribute('aria-valuenow', Math.round(12 * aimX));
+  }
+  function release() {
+    drag = null;
+    phone.removeAttribute('data-dragging');
+    aim(0, 0);
+  }
+  function overControl(e) {
+    return phone.hasAttribute('data-panel') || e.target.closest('button, label, input, .phone-source');
+  }
+  phone.addEventListener('pointerdown', e => {
+    if (!frame || !e.isPrimary || e.button !== 0 || overControl(e)) return;
+    drag = {id:e.pointerId, left:e.clientX, top:e.clientY, start:x, scale:phone.offsetWidth};
+    phone.setPointerCapture(e.pointerId);
+    phone.setAttribute('data-dragging','');
+  });
+  phone.addEventListener('pointermove', e => {
+    if (!frame || !e.isPrimary) return;
+    if (drag) {
+      aim(drag.start + (e.clientX - drag.left) / (.42 * drag.scale), (e.clientY - drag.top) / (.45 * drag.scale));
+    } else if (e.pointerType === 'mouse' && !e.buttons) {
+      if (overControl(e)) {
+        if (aimX || aimY) release();
+        return;
+      }
+      const rect = hero.getBoundingClientRect();
+      aim((e.clientX - rect.left - rect.width / 2) / phone.offsetWidth * 1.5,
+          (e.clientY - rect.top - rect.height / 2) / rect.height * 1.45);
+    }
+  });
+  phone.addEventListener('pointerleave', () => { if (!drag) release(); });
+  phone.addEventListener('lostpointercapture', () => { if (drag) release(); });
+  window.addEventListener('blur', release);
+  phoneCanvas.addEventListener('keydown', e => {
+    if (!frame) return;
+    const keys = {ArrowRight:aimX + .25, ArrowUp:aimX + .25, ArrowLeft:aimX - .25,
+      ArrowDown:aimX - .25, Home:-1, End:1, Escape:0};
+    if (!Object.hasOwn(keys, e.key)) return;
+    e.preventDefault();
+    aim(keys[e.key], 0);
+  });
+  phoneCanvas.addEventListener('blur', () => { if (!drag) release(); });
+
+  // A small light map brightens the actual ridges in the glass. Sample the
+  // same bar history outwards in both directions, newest next to the phone.
+  function illuminate(t) {
+    const center = (compact.matches ? .5 : .735) + .09 * x;
+    const sweep = .54 + .43 * Math.sin(t * .45) + .22 * x;
+    const wash = ctx.createLinearGradient(0, height, width, 0);
+    for (let i = 0; i < reflections.length; i++) {
+      const pos = i / (reflections.length - 1);
+      const delay = Math.abs(pos - center) * (phoneHistory.length - 1);
+      const bar = phoneHistory[phoneHistory.length - 1 - Math.round(delay)];
+      reflections[i] += (bar - reflections[i]) * .34;
+      const glint = Math.exp(-((pos - sweep) ** 2) * 95);
+      const band = .5 + .5 * Math.cos(29 * pos - t * 1.2 + x * 4);
+      const power = .03 + glint * .18 + band * .045 + energy * (.16 + .24 * reflections[i]) +
+        gesture * (.16 + .23 * band);
+      wash.addColorStop(pos, 'rgba(93,207,255,' + Math.min(.72, power) + ')');
+    }
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, width, height);
+  }
+  function paint(now) {
+    frame = requestAnimationFrame(paint);
+    const dt = Math.min(64, now - previous);
+    const moving = Math.abs(aimX - x) + Math.abs(aimY - y);
+    const active = phone.hasAttribute('data-active') || phone.hasAttribute('data-panel');
+    if (dt < 32 && moving < .001 && Math.abs(Number(active) - lit) < .001) return;
+    previous = now;
+    const ease = 1 - Math.exp(-dt / 95);
+    x += (aimX - x) * ease;
+    y += (aimY - y) * ease;
+    lit += (Number(active) - lit) * (1 - Math.exp(-dt / 150));
+    energy += (level - energy) * (1 - Math.exp(-dt / (level > energy ? 70 : 285)));
+    gesture += (Math.min(1, moving + Math.abs(x) * .58) - gesture) * ease;
+    // No continuous bobbing of pointer targets.
+    if (moving > .0001 || Math.abs(Number(active) - lit) > .0001) {
+      phone.style.setProperty('--lean', (x * 3.1 - lit * 7).toFixed(2) + 'deg');
+      phone.style.setProperty('--turn', (x * 12 + lit * 12).toFixed(2) + 'deg');
+      phone.style.setProperty('--tip', (-y * 5 - lit * 5).toFixed(2) + 'deg');
+      phone.style.setProperty('--shine', (26 + x * 49 + lit * 30).toFixed(1) + '%');
+    }
+    const t = now * .001;
+    const dx = Math.sin(.58 * t) * .33 - 2.35 * x;
+    const dy = Math.cos(.76 * t) * .19 - y * 1.28 - energy * .53;
+    art.style.transform = 'translate3d(' + dx.toFixed(3) + '%,' + dy.toFixed(3) +
+      '%,0) scale(' + (1 + .018 * energy + gesture * .036).toFixed(4) + ')';
+    if (now - lastPaint > (active || gesture > .03 ? 30 : 64)) {
+      illuminate(t);
+      lastPaint = now;
+    }
+  }
+  function sync() {
+    const enabled = !motion.matches && !paused;
+    phoneCanvas.tabIndex = enabled ? 0 : -1;
+    phoneCanvas.setAttribute('aria-disabled', String(!enabled));
+    phone.toggleAttribute('data-static', !enabled);
+    pause.checked = motion.matches || paused;
+    pause.disabled = motion.matches;
+    if (enabled && onScreen && !document.hidden) {
+      if (!frame) frame = requestAnimationFrame(paint);
+      return;
+    }
+    cancelAnimationFrame(frame);
+    frame = 0;
+    release();
+    x = y = lit = gesture = energy = 0;
+    for (const key of ['--lean','--turn','--tip','--shine']) phone.style.removeProperty(key);
+    art.style.removeProperty('transform');
+    ctx.clearRect(0, 0, width, height);
+  }
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    sync();
+  }).observe(hero);
+  motion.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  pause.addEventListener('change', () => {
+    paused = pause.checked;
+    sync();
+  });
+  return {sample(value) { level = value; }, release};
+}
+const stage = createStage();
+
+// The settings use the app's display ranges. They only model a sample;
+// no PC discovery, pairing, encoding or audio processing happens here.
+const settingsButton = $('#phone-settings');
+const face = $('#phone-face');
+const panel = $('#phone-panel');
+const capture = $('#demo-mode');
+const codec = $('#demo-codec');
+const filters = $('#demo-filters');
+const strength = $('#phone-strength');
+const demoDb = $('#demo-db');
+const packets = $('#demo-packets');
+const demoState = $('#demo-state');
+
+function settings(open) {
+  if (open === !panel.hidden) return;
+  stage.release();
+  phone.toggleAttribute('data-panel', open);
+  settingsButton.setAttribute('aria-expanded', String(open));
+  settingsButton.title = open ? 'Close settings' : 'Settings and diagnostics';
+  settingsButton.setAttribute('aria-label', open ? 'Close settings' : 'Open demo settings and diagnostics');
+  $('#phone-heading').textContent = open ? 'Settings' : 'PocketMic';
+  face.hidden = open;
+  panel.hidden = !open;
+  if (open) panel.scrollTop = panel.querySelector('details[open]')?.offsetTop ?? 0;
+}
+settingsButton.addEventListener('click', () => settings(panel.hidden));
+phone.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !panel.hidden) {
+    settings(false);
+    settingsButton.focus({preventScroll:true});
+  }
+});
+panel.querySelectorAll('details').forEach(row => {
+  row.addEventListener('toggle', () => {
+    if (row.open) panel.scrollTop = row.offsetTop;
+  });
+});
+const custom = {};
+for (const [key, name, min, max, step, initial, unit] of [
+  ['cut','High-pass',20,300,1,85,' Hz'], ['gate','Noise gate',0,100,1,60,'%'],
+  ['compression','Compressor',0,100,1,60,'%'], ['presence','Presence',0,12,.1,3.5,' dB'],
+  ['boost','Make-up',0,100,1,60,'%']
+]) {
+  const label = document.createElement('label');
+  const output = document.createElement('output');
+  const range = document.createElement('input');
+  Object.assign(range, {type:'range', min, max, step, value:initial, id:'demo-' + key});
+  label.htmlFor = range.id;
+  label.append(name, output);
+  filters.append(label, range);
+  const update = () => {
+    custom[key] = range.valueAsNumber;
+    output.value = range.value + unit;
+    range.setAttribute('aria-valuetext', output.value);
+  };
+  range.addEventListener('input', update);
+  update();
+}
+function describeSample() {
+  filters.hidden = capture.value !== 'custom';
+  $('#mode-note').textContent = {
+    clean:'Uses the least processed input available.',
+    voice:'Uses the phone’s voice processing.',
+    custom:'Adjust the sample’s response.'
+  }[capture.value];
+  $('#codec-note').textContent = codec.value === 'opus' ? 'Lower bandwidth · 48 kbit/s target' : 'Compatible · 768 kbit/s';
+  if (!phoneLocal) phoneDetail.textContent = capture.selectedOptions[0].text + ' · ' + codec.selectedOptions[0].text;
+}
+capture.addEventListener('change', describeSample);
+codec.addEventListener('change', describeSample);
+function sampleLevel(level) {
+  if (capture.value === 'clean') return level ** 4;
+  if (capture.value === 'voice') return level ** 3;
+  const input = level ** 4 * (1 - custom.cut / 850);
+  if (input < custom.gate / 500) return 0;
+  return clamp(input ** (1 - custom.compression / 220) * (1 + custom.presence / 20) * (.55 + custom.boost / 100), 0, 1);
+}
+
 function drawPhone(level, now) {
   const {width, height} = phoneCanvas;
   const pitch = width / phoneHistory.length;
@@ -91,6 +314,8 @@ function drawPhone(level, now) {
     phoneHistory.copyWithin(0, 1);
     phoneHistory[phoneHistory.length - 1] = level;
   }
+  stage.sample(level);
+  strength.style.transform = 'scaleX(' + level + ')';
   brush.clearRect(0, 0, width, height);
   brush.strokeStyle = tint;
   brush.lineWidth = pitch * .6;
@@ -118,7 +343,16 @@ function showPhone(message) {
   phoneTime.textContent = '00:00';
   phoneStatus.textContent = message || (active ? (pending ? 'Allow microphone' : phoneLocal ? 'Mic on · Local only' : 'Connecting…')
     : phoneLocal ? 'Mic off' : 'Demo PC · Ready');
-  phoneDetail.textContent = phoneLocal ? 'Audio stays here' : 'Simulated audio';
+  phoneDetail.textContent = 'Audio stays here';
+  describeSample();
+  $('#demo-source').textContent = phoneLocal ? 'Browser mic' : 'Sample';
+  demoState.textContent = phoneStatus.textContent;
+  demoDb.textContent = '—';
+  packets.textContent = phoneLocal ? 'None' : '0';
+  capture.disabled = codec.disabled = phoneLocal || active;
+  $('#sample-note').textContent = phoneLocal ? 'Switch to Sample to try these settings. Your mic stays local.' :
+    active ? 'Stop the sample to switch mode or codec.' : 'These settings only affect the demo.';
+  if (active) settings(false);
   if (active && !pending) {
     phoneHistory.fill(0);
     lastBar = 0;
@@ -137,10 +371,14 @@ function phoneFrame(now, seconds, time, level) {
     }
     if (seconds < .45) level = 0;
   }
-  const reading = mode === 'sim' ? Math.max(0, Math.floor((seconds - .45) * 100)) + ' demo packets'
-    : nf1.format(dispDb) + ' dBFS';
-  if (phoneDetail.textContent !== reading) phoneDetail.textContent = reading;
-  drawPhone(mode === 'sim' ? level ** 3 : level, now);
+  const reading = nf1.format(dispDb) + ' dBFS';
+  if (phoneLocal && phoneDetail.textContent !== reading) phoneDetail.textContent = reading;
+  if (!panel.hidden) {
+    if (demoState.textContent !== phoneStatus.textContent) demoState.textContent = phoneStatus.textContent;
+    if (demoDb.textContent !== reading) demoDb.textContent = reading;
+    if (mode === 'sim') packets.textContent = Math.max(0, Math.floor((seconds - .45) * 100));
+  }
+  drawPhone(mode === 'sim' ? sampleLevel(level) : level, now);
 }
 
 function chooseInput(local) {
@@ -168,6 +406,8 @@ tryButton.addEventListener('click', () => {
 phoneInput.addEventListener('input', () => {
   const value = (+phoneInput.value / 10).toFixed(1) + '×';
   phoneInput.previousElementSibling.value = value;
+  phoneInput.style.setProperty('--fill', (phoneInput.valueAsNumber - 5) * 4 + '%');
+  $('#demo-gain').textContent = value;
   phoneInput.setAttribute('aria-valuetext', value);
   if (surface === 'phone') applyGain();
 });
