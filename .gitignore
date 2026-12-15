@@ -36,3 +36,6 @@ workspaces/
 
 # Local agent workspace
 /.ai/
+
+# Bytecode from Apple bundle-verifier regression tests.
+localization/__pycache__/

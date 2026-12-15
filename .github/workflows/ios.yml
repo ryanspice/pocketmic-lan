@@ -23,6 +23,7 @@ jobs:
         run: |
           python3 scripts/verify_release_versions.py
           python3 localization/validate_apple_catalog.py
+          python3 -m unittest discover -s localization -p 'test_verify_apple_bundle.py'
 
       - name: Install XcodeGen
         run: brew install xcodegen

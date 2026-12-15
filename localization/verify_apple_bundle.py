@@ -12,7 +12,7 @@ from xml.parsers.expat import ExpatError
 from pathlib import Path
 
 EXPECTED_LOCALIZATIONS = {"en-US", "ckb", "ku-Latn"}
-EXPECTED_STRING_COUNT = 38
+CATALOG_PATH = Path(__file__).resolve().parent / "apple" / "Localizable.xcstrings"
 
 
 def read_strings(path: Path) -> dict[str, object]:
@@ -55,6 +55,14 @@ def main() -> int:
     parser.add_argument("--platform", choices=("ios", "macos"), required=True)
     args = parser.parse_args()
 
+    try:
+        expected_keys = set(json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["strings"])
+        if not expected_keys:
+            raise ValueError("UI catalog contains no strings")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Cannot read source UI catalog: {error}", file=sys.stderr)
+        return 1
+
     info_path = args.bundle / "Contents" / "Info.plist"
     if not info_path.is_file():
         info_path = args.bundle / "Info.plist"
@@ -83,9 +91,15 @@ def main() -> int:
         except (OSError, UnicodeDecodeError, ValueError, plistlib.InvalidFileException) as error:
             errors.append(f"Cannot read {locale} resources: {error}")
             continue
-        if not isinstance(strings, dict) or len(strings) != EXPECTED_STRING_COUNT:
-            count = len(strings) if isinstance(strings, dict) else "invalid"
-            errors.append(f"{locale} must contain {EXPECTED_STRING_COUNT} strings; found {count}.")
+        missing = expected_keys - strings.keys()
+        unexpected = strings.keys() - expected_keys
+        if missing:
+            errors.append(f"{locale} is missing source catalog keys: {', '.join(sorted(missing))}.")
+        if unexpected:
+            errors.append(f"{locale} has unexpected UI keys: {', '.join(sorted(unexpected))}.")
+        for key, value in strings.items():
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"{locale} UI string {key!r} must be nonempty text.")
         info_strings_path = resources / f"{locale}.lproj" / "InfoPlist.strings"
         try:
             info_strings = read_strings(info_strings_path)
@@ -104,7 +118,7 @@ def main() -> int:
         return 1
 
     print(
-        f"Apple {args.platform} app bundle localization passed: en-CA default, {EXPECTED_STRING_COUNT} UI strings, and localized purpose strings for en-US, ckb, and ku-Latn."
+        f"Apple {args.platform} app bundle localization passed: en-CA default, {len(expected_keys)} UI strings, and localized purpose strings for en-US, ckb, and ku-Latn."
     )
     return 0
 
