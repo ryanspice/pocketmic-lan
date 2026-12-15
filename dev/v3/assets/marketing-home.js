@@ -16,18 +16,18 @@ en:{
   desc:"PocketMic LAN streams audio from an Android phone to a Windows PC over a local network. Audio uses AES-256-GCM encryption. Free and open source.",
   html:{
     "skip":"Skip to content",
-    "nav.setup":"SETUP","nav.lab":"SIGNAL LAB","nav.why":"WHY","nav.latency":"PROTOCOL","nav.faq":"FAQ",
-    "head.dl":"DOWNLOAD",
-    "hero.eyebrow":"ANDROID → WINDOWS · FREE &amp; OPEN SOURCE · PREVIEW DOWNLOADS",
-    "hero.h1":'Your phone is <span class="gr">already</span> a great microphone.',
-    "hero.sub":"PocketMic LAN streams audio from an Android app to a Windows receiver over your local network. Audio uses AES-256-GCM encryption; route it to calling and recording apps with a Windows audio device.",
+    "nav.setup":"Setup","nav.lab":"Signal lab","nav.why":"Features","nav.latency":"Protocol","nav.faq":"FAQ",
+    "head.dl":"Get the apps",
+    "hero.eyebrow":"ANDROID + WINDOWS",
+    "hero.h1":'Your phone.<br>Your <span class="gr">PC mic.</span>',
+    "hero.sub":"Stream your Android microphone to Windows over Wi-Fi. Dictate into a text field, record a voiceover or join a call. PocketMic sends audio directly to your PC.",
     "hero.cta2":"VIEW THE SOURCE",
     "hero.spec1":"ANDROID APP → WINDOWS RECEIVER","hero.spec2":"PCM + OPUS AUDIO","hero.spec3":"AES-256-GCM ENCRYPTION","hero.spec4":"LOCAL NETWORK · NO CLOUD RELAY",
     "stage.live":"PREVIEW","stage.conn":"RECEIVER","stage.dev":"ANDROID · WINDOWS",
     "stage.wifi":"WI-FI · LAN","stage.cap":"INTERFACE PREVIEW — TRANSMITTER AND RECEIVER",
     "trust.mit":"MIT LICENCE","trust.gh":"ON GITHUB","trust.noacc":"NO ACCOUNT","trust.nocloud":"NO CLOUD RELAY","trust.plats":"ANDROID · WINDOWS",
-    "setup.tag":"01 — SETUP",
-    "setup.h2":'From phone to PC <span class="gr">in a few steps.</span>',
+    "setup.tag":"QUICK START",
+    "setup.h2":'Connected in <span class="gr">three steps.</span>',
     "setup.sub":"Install the Android app and Windows receiver, connect them on the same trusted network, then choose an audio output.",
     "su1.h":"Install the Android app",
     "su1.p":"Install PocketMic on your phone and grant microphone permission when you start a session.",
@@ -36,9 +36,9 @@ en:{
     "su2.p":"Start the Windows receiver and pair the Android transmitter by QR code or manual IPv4 entry. Keep both devices on a trusted private network.",
     "su2.ready":"READY TO STREAM","su2.btn":"START MICROPHONE","su2.n":"MIC PERMISSION · ASKED ONCE",
     "su3.h":"Route audio to your app",
-    "su3.p":"Select the desired Windows playback device in the receiver. For calls or recording apps, route that output through VB-CABLE or another virtual audio device.",
-    "su3.bar":"SOUND SETTINGS","su3.in":"Input device","su3.opt1":"CABLE Input","su3.opt2":"Speakers","su3.opt4":"Line In",
-    "lab.tag":"02 — SIGNAL LAB",
+    "su3.p":"For calls, install VB-CABLE separately. Choose CABLE Input in PocketMic and CABLE Output as the microphone in your calling app.",
+    "su3.bar":"SOUND SETTINGS","su3.in":"Input device","su3.opt1":"USB microphone","su3.opt2":"Headset","su3.opt4":"Line In",
+    "lab.tag":"02 — Signal lab",
     "lab.h2":'See your signal <span class="ph">move.</span>',
     "lab.sub":"An isolated browser demo. After you grant permission, its level meter reads your chosen microphone; the generated sample stays on this page. The moving link and packet-rate readout are illustrative: nothing is sent to PocketMic and no network audio is measured.",
     "console.title":"POCKETMIC — LOCAL AUDIO DEMO","console.link":"LOCAL VISUALIZATION · NO NETWORK","console.input":"LOCAL MIC INPUT",
@@ -203,7 +203,7 @@ var spy = new IntersectionObserver(function(es){
     }
   });
 },{rootMargin:'-45% 0px -50% 0px'});
-['setup','lab','why','performance','faq'].forEach(function(id){
+['setup','dictation','lab','why','faq'].forEach(function(id){
   var el = document.getElementById(id);
   if(el){ spy.observe(el); }
 });
@@ -234,7 +234,7 @@ function paintCTA(){
   var version = $('#dlSub').getAttribute('data-default-version');
   label += ' · ' + version;
   sub += ' · ' + version;
-  $('#heroCtaLbl').textContent = label;
+  $('#heroCtaLbl').textContent = 'Download ' + version;
   $('#dlBigLbl').textContent = label;
   $('#dlSub').textContent = sub;
   $('#heroCta').href = 'download/index.html';
