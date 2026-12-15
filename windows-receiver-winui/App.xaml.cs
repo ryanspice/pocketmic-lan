@@ -104,7 +104,11 @@ internal static class StartupDiagnostics
 {
     private static readonly object Gate = new();
     private static readonly string LogPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+#if POCKETMIC_PREVIEW
+        "PocketMic", "receiver-preview-startup.log");
+#else
         "PocketMic", "receiver-winui-startup.log");
+#endif
     internal static bool UiInitialized { get; set; }
 
     internal static void Begin()

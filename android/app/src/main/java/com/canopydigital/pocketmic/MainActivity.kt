@@ -79,12 +79,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -107,9 +111,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         incomingPairing = intent.dataString?.let(::parseQrPairingData)
+        val startState = ViewModelProvider(this)[MicStartState::class.java]
         setContent {
             PocketMicTheme {
-                PocketMicScreen(incomingPairing, this@MainActivity, uiStarted) {
+                PocketMicScreen(startState, incomingPairing, this@MainActivity, uiStarted) {
                     incomingPairing = null
                     intent.data = null
                 }
@@ -165,8 +170,31 @@ private fun PocketMicTheme(content: @Composable () -> Unit) {
 
 private enum class InvalidConnectionField { HOST, PORT, KEY }
 
+// Keep key material in memory across rotation. Process death cancels any unconfirmed start.
+internal class MicStartState : ViewModel() {
+    class Request(val config: MicConfig, val peerName: String)
+
+    var editedKey by mutableStateOf<String?>(null)
+    var pending by mutableStateOf<Request?>(null)
+        private set
+
+    fun prompt(config: MicConfig, peerName: String) {
+        pending = Request(config, peerName)
+    }
+
+    fun cancel() {
+        pending = null
+    }
+
+    fun confirm(start: (MicConfig, String) -> Unit) {
+        val request = pending ?: return
+        pending = null
+        start(request.config, request.peerName)
+    }
+}
+
 @Composable
-private fun PocketMicScreen(incomingPairing: QrPairingData? = null, owner: Any, uiStarted: Boolean, onPairingLinkHandled: () -> Unit = {}) {
+private fun PocketMicScreen(startState: MicStartState, incomingPairing: QrPairingData? = null, owner: Any, uiStarted: Boolean, onPairingLinkHandled: () -> Unit = {}) {
     val context = LocalContext.current
     val initial = remember { AppPrefs.load(context) }
     val initialUi = remember { AppPrefs.loadUi(context) }
@@ -180,7 +208,7 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, owner: Any, 
 
     var host by rememberSaveable { mutableStateOf(initial.host) }
     var portText by rememberSaveable { mutableStateOf(initial.port.toString()) }
-    var pairingKey by rememberSaveable { mutableStateOf(initial.pairingKey) }
+    val pairingKey = startState.editedKey ?: initial.pairingKey
     var captureModeWire by rememberSaveable { mutableStateOf(initial.captureMode.wireValue) }
     var gain by rememberSaveable { mutableStateOf(initial.gain) }
     var codecWire by rememberSaveable { mutableStateOf(initial.codec.wireValue) }
@@ -190,9 +218,6 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, owner: Any, 
     var showInfo by rememberSaveable { mutableStateOf(false) }
     var showDiagnostics by rememberSaveable { mutableStateOf(false) }
     var showQrScanner by rememberSaveable { mutableStateOf(false) }
-    var showBatteryDialog by rememberSaveable { mutableStateOf(false) }
-    var pendingConfig by remember { mutableStateOf<MicConfig?>(null) }
-    var pendingPeerName by rememberSaveable { mutableStateOf("") }
     var dsp by remember { mutableStateOf(AppPrefs.loadDsp(context)) }
 
     val captureMode = CaptureMode.fromWireValue(captureModeWire)
@@ -207,7 +232,7 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, owner: Any, 
     fun applyPairing(data: QrPairingData) {
         host = data.host
         portText = data.port.toString()
-        pairingKey = data.pairingKey
+        startState.editedKey = data.pairingKey
         autoConnect = false
         AppPrefs.saveAutoConnect(context, false)
         showQrScanner = false
@@ -383,9 +408,7 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, owner: Any, 
             val pm = context.getSystemService(PowerManager::class.java)
             val exempt = pm?.isIgnoringBatteryOptimizations(context.packageName) == true
             if (!exempt) {
-                pendingConfig = config
-                pendingPeerName = name
-                showBatteryDialog = true
+                startState.prompt(config, name)
                 return
             }
             startService(context, config, name)
@@ -481,7 +504,7 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, owner: Any, 
                     portText = portText,
                     onPortChange = { portText = it.filter { digit -> digit in '0'..'9' }.take(PORT_INPUT_MAX_DIGITS); validationError = null; invalidField = null },
                     pairingKey = pairingKey,
-                    onKeyChange = { pairingKey = it.take(PAIRING_KEY_MAX_CHARS); validationError = null; invalidField = null },
+                    onKeyChange = { startState.editedKey = it.take(PAIRING_KEY_MAX_CHARS); validationError = null; invalidField = null },
                     validationError = validationError,
                     invalidField = invalidField,
                     enabled = !isActive,
@@ -532,24 +555,19 @@ private fun PocketMicScreen(incomingPairing: QrPairingData? = null, owner: Any, 
         DiagnosticsScreen(onBack = { showDiagnostics = false })
     }
 
-    if (showBatteryDialog) {
+    if (startState.pending != null) {
         BatteryOptimizationDialog(
+            onCancel = startState::cancel,
             onAllow = {
-                showBatteryDialog = false
                 val intent = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                     data = Uri.parse("package:${context.packageName}")
                 }
                 context.startActivity(intent)
                 // Start the stream after prompting — the exemption takes effect on return.
-                val cfg = pendingConfig
-                if (cfg != null) startService(context, cfg, pendingPeerName)
-                pendingConfig = null
+                startState.confirm { config, name -> startService(context, config, name) }
             },
             onContinue = {
-                showBatteryDialog = false
-                val cfg = pendingConfig
-                if (cfg != null) startService(context, cfg, pendingPeerName)
-                pendingConfig = null
+                startState.confirm { config, name -> startService(context, config, name) }
             },
         )
     }
@@ -597,21 +615,11 @@ private fun StatusCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .size(9.dp)
-                            .background(statusColor, CircleShape),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(label, color = statusColor, fontWeight = FontWeight.Bold)
-                }
-                if (snapshot.packetsSent > 0) {
-                    Text("${snapshot.packetsSent}", color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                }
+                Box(Modifier.size(9.dp).background(statusColor, CircleShape))
+                Text(label, color = statusColor, fontWeight = FontWeight.Bold)
             }
 
             if (pcReachable && !linkAlive) {
@@ -646,6 +654,27 @@ private fun StatusCard(
                 )
             }
 
+            if (snapshot.packetsSent > 0 || snapshot.sendFailures > 0) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.diagnostics_packets_sent),
+                        modifier = Modifier.weight(1f),
+                        color = TextMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        snapshot.packetsSent.toString(),
+                        fontFamily = FontFamily.Monospace,
+                        color = TextPrimary,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+
             stats?.let {
                 Text(
                     stringResource(R.string.stats_pc_summary, it.packets, it.lost, it.bufferMillis),
@@ -664,6 +693,13 @@ private fun StatusCard(
             // Surface version mismatches discovered during reconnecting: the user needs to
             // know WHY reconnect is not resolving, not just that it hasn't yet.
             if (snapshot.status == StreamStatus.RECONNECTING) {
+                if (snapshot.sendFailures > 0) {
+                    Text(
+                        "${stringResource(R.string.diagnostics_send_failures)}: ${snapshot.sendFailures}",
+                        color = Caution,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 val found = peer as? PeerState.Found
                 if (found != null && !found.audioProtocolMatches) {
                     Text(
@@ -719,7 +755,6 @@ private fun rememberVpnActive(): Boolean {
     }
     return active
 }
-
 @Composable
 private fun ConnectionCard(
     idleOwner: Any,
@@ -1133,11 +1168,12 @@ private fun CaptureCard(
 
 @Composable
 private fun BatteryOptimizationDialog(
+    onCancel: () -> Unit,
     onAllow: () -> Unit,
     onContinue: () -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = onContinue,
+        onDismissRequest = onCancel,
         containerColor = Surface,
         title = { Text(stringResource(R.string.dialog_battery_title)) },
         text = {
@@ -1193,7 +1229,7 @@ private fun InfoSheet(onDismiss: () -> Unit) {
     }
 }
 
-private fun startService(context: Context, config: MicConfig, peerName: String = "") {
+internal fun startService(context: Context, config: MicConfig, peerName: String = "") {
     val intent = Intent(context, MicStreamingService::class.java)
         .setAction(MicStreamingService.ACTION_START)
         .putExtra(MicStreamingService.EXTRA_HOST, config.host)

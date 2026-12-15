@@ -15,9 +15,8 @@ android {
         applicationId = "com.canopydigital.pocketmic"
         minSdk = 26
         targetSdk = 36
-        // Preserve the published build number while correcting the marketing version.
-        versionCode = 10700
-        versionName = "0.1.7"
+        versionCode = 20100
+        versionName = "0.2.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")

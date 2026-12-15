@@ -357,7 +357,7 @@ class MicStreamingService : Service() {
                     senderDatagram.socketAddress = sendTarget.endpoint
                     val sendStarted = SystemClock.elapsedRealtime()
                     senderTelemetry.send {
-                        val activeSocket = audioSocket.current() ?: throw IllegalStateException("Audio socket unavailable")
+                        val activeSocket = audioSocket.current() ?: throw java.io.IOException("Audio socket unavailable")
                         activeSocket.send(senderDatagram)
                     }
                     val sendMs = (SystemClock.elapsedRealtime() - sendStarted).toInt()
@@ -434,7 +434,7 @@ class MicStreamingService : Service() {
                         it.copy(
                             level = visualLevel,
                             packetsSent = senderTelemetry.sent,
-                            sendErrors = senderTelemetry.errors,
+                            sendFailures = senderTelemetry.failures,
                             packetsDropped = senderTelemetry.dropped,
                             readStalls = readStalls,
                             overruns = overruns,
@@ -995,16 +995,21 @@ class MicStreamingService : Service() {
 internal class SenderTelemetry {
     @Volatile
     var sent = 0L
+        private set
 
     @Volatile
-    var errors = 0L
+    var failures = 0L
+        private set
 
-    fun send(operation: () -> Unit) {
+    // A local UDP send can succeed even when no receiver is listening. Only stats prove delivery.
+    fun send(write: () -> Unit) {
         try {
-            operation()
-            sent += 1
-        } catch (_: Exception) {
-            errors += 1
+            write()
+            sent++
+        } catch (_: java.io.IOException) {
+            failures++
+        } catch (_: SecurityException) {
+            failures++
         }
     }
 

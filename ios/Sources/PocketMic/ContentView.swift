@@ -10,35 +10,65 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Section("PocketMic receiver") {
-                    TextField("IP address or host name", text: $host)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
-                    TextField("Audio port", text: $port)
-                        .keyboardType(.numberPad)
-                    SecureField("Pairing key", text: $pairingKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("IP address or host name")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        TextField("IP address or host name", text: $host, prompt: Text(verbatim: ""))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .keyboardType(.URL)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Audio port")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        TextField("Audio port", text: $port, prompt: Text(verbatim: ""))
+                            .keyboardType(.numberPad)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Pairing key")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        SecureField("Pairing key", text: $pairingKey, prompt: Text(verbatim: ""))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
                 }
+                .textFieldStyle(.roundedBorder)
                 .disabled(streamer.isStreaming || streamer.isStarting)
 
                 Section {
-                    HStack(spacing: 12) {
-                        Circle()
-                            .fill(streamer.isStreaming ? .green : .gray)
-                            .frame(width: 10, height: 10)
+                    Label {
                         Text(streamer.status)
-                            .font(.subheadline)
+                            .font(.headline)
+                    } icon: {
+                        if streamer.isStarting {
+                            ProgressView()
+                                .accessibilityHidden(true)
+                        } else {
+                            Image(systemName: streamer.isStreaming ? "waveform.circle.fill" : "mic.circle")
+                                .foregroundStyle(streamer.isStreaming ? Color.green : Color.secondary)
+                                .accessibilityHidden(true)
+                        }
                     }
-                    Button(buttonTitle) {
+                    Button {
                         if streamer.isStreaming || streamer.isStarting {
                             streamer.stop()
                         } else {
                             streamer.start(host: host, port: port, pairingKey: pairingKey)
                         }
+                    } label: {
+                        Label(buttonTitle, systemImage: actionSymbol)
+                            .fontWeight(.semibold)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
-                    .fontWeight(.semibold)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                     .tint(streamer.isStreaming || streamer.isStarting ? .red : .accentColor)
                     .disabled(!streamer.isStreaming && !streamer.isStarting && (host.isEmpty || pairingKey.isEmpty))
                 }
@@ -52,6 +82,7 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("PocketMic")
             .alert("PocketMic issue", isPresented: Binding(
                 get: { streamer.errorMessage != nil },
@@ -64,7 +95,12 @@ struct ContentView: View {
         }
     }
 
-    private var buttonTitle: String {
+    private var actionSymbol: String {
+        if streamer.isStarting { return "xmark" }
+        return streamer.isStreaming ? "stop.fill" : "mic.fill"
+    }
+
+    private var buttonTitle: LocalizedStringKey {
         if streamer.isStarting { return "Cancel microphone request" }
         return streamer.isStreaming ? "Stop microphone" : "Start microphone"
     }

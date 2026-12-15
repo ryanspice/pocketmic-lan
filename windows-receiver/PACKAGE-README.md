@@ -9,6 +9,18 @@ This x64 Windows preview receives encrypted audio from PocketMic over your priva
 3. On Android, scan the QR code shown by the receiver. On iOS, enter the receiver's IP address, audio port, and pairing key in the app; iOS QR pairing is not included in this preview.
 4. Select your speakers in PocketMic Receiver, then start the mobile app's microphone stream.
 
+## Dictate from your phone
+
+In builds with Dictation, start the modern receiver and open Dictation. Leave **Phone · Direct** selected, choose a local model and press **Start dictation**. Wait until the model is ready and stream audio from your phone. This input bypasses VB-CABLE. Receiver playback stays on your chosen output. Stop dictation to finish the last phrase. If the phone stops streaming for eight seconds, start dictation again when it reconnects.
+
+**Virtual cable · CABLE Output** and the classic companion capture all audio on that cable, including other applications.
+
+To type in another app, enable **Type in another app** in Dictation and leave **Phone · Direct** selected. With the receiver running, click an editable field and press **Ctrl+Alt+D**. Wait for the ready notification, then speak. Press the shortcut again to finish and keep the field focused until the last phrase arrives. The regular **Start dictation** button only fills the transcript.
+
+The shortcut is off by default and remembered locally. PocketMic also keeps a transcript during typing. If the field changes or typing fails, check the transcript before copying missing text. Password fields, elevated apps and some custom editors are unsupported. PocketMic sends text without pressing Enter or replacing the clipboard.
+
+Expand **Dictation options and vocabulary** for a floating level indicator, live drafts, optional five-minute model retention and custom spellings such as `Pocket Mike = PocketMic`. With voice commands enabled, speak “new paragraph”, “comma”, “delete that” or “undo” as separate phrases. Some editors only support plain typing. Check the transcript if an edit cannot be applied.
+
 ## Route audio into another Windows app
 
 1. Install VB-Audio VB-CABLE separately from [vb-audio.com/Cable](https://vb-audio.com/Cable/).
@@ -34,3 +46,9 @@ For current project information and source, visit [PocketMic LAN on GitHub](http
 ### Connection help
 
 Both Windows interfaces offer **Connection help**. It provides the no-reply checklist and opens manual Windows firewall settings, or requests elevation for an explicit scoped repair. Repair configures only the running receiver executable, UDP audio/control plus standard discovery ports, Private profile and LocalSubnet. It does not change the network profile, remove explicit blocking rules or touch another installation's rules. An explicit block is reported because an Allow rule cannot override it. Denying elevation applies no repair. Verify the trusted LAN's profile and any reported blocks manually.
+
+## Starting and pairing
+
+Choose Manual to keep the receiver stopped on launch. Choose Auto to listen at launch. Pairing is saved independently. In Manual mode, start the receiver before expecting the phone to discover it. Start transmission on the phone when ready. Dictation stays off until you start it. Right-click the PocketMic microphone in the tray for Windows microphone privacy and sound settings.
+
+In the dictation build, choose Open dictation and Manage models to reuse or download verified speech models. Whisper and Silero together require about 888 MB if missing. The model files are separate from the installer.

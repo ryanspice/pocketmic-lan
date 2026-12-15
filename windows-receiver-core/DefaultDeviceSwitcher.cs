@@ -41,11 +41,30 @@ public static class DefaultDeviceSwitcher
     {
     }
 
+    public static IReadOnlyList<string> ActiveRenderNames()
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            var names = new List<string>();
+            foreach (var device in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+                using (device) names.Add(device.FriendlyName);
+            return names;
+        }
+        catch { return Array.Empty<string>(); }
+    }
+
     public static CaptureEndpointResolution ResolveCaptureForRenderName(string renderFriendlyName)
     {
         try
         {
             using var enumerator = new MMDeviceEnumerator();
+            if (renderFriendlyName.Length == 31)
+            {
+                var full = CaptureEndpointMatcher.ResolveWaveOutName(renderFriendlyName, ActiveRenderNames());
+                if (full is null) return new CaptureEndpointResolution(string.Empty, Array.Empty<CaptureEndpointInfo>());
+                renderFriendlyName = full;
+            }
             var devices = enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active);
             try
             {
@@ -81,7 +100,13 @@ public static class DefaultDeviceSwitcher
     }
 
     public static CaptureDefaultRouting CreateRoutingController() =>
-        new(new PolicyConfigCaptureEndpointAccess());
+        new(new PolicyConfigCaptureEndpointAccess(), Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PocketMic",
+#if POCKETMIC_PREVIEW
+            "microphone-preview.json"));
+#else
+            "microphone.json"));
+#endif
 
     private sealed class PolicyConfigCaptureEndpointAccess : IDefaultCaptureEndpointAccess
     {

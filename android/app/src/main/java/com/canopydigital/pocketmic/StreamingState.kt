@@ -39,8 +39,8 @@ data class StreamingSnapshot(
     val codecNotice: String? = null,
     val level: Float = 0f,
     val packetsSent: Long = 0L,
-    /** Local UDP submission failures; receiver confirmation is a separate signal. */
-    val sendErrors: Long = 0L,
+    /** Local socket failures, counted separately from queue drops and receiver-side loss. */
+    val sendFailures: Long = 0L,
 
     /**
      * Packets the send queue discarded because the sender was behind. Bounded by design — the

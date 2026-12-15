@@ -10,10 +10,11 @@
     <Nullable>enable</Nullable>
     <RootNamespace>PocketMicReceiver</RootNamespace>
     <AssemblyName>PocketMicReceiver.Core</AssemblyName>
-    <Version>0.1.7</Version>
+    <Version>0.2.1</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="NAudio" Version="2.3.0" />
   </ItemGroup>
+  <Import Project="../scripts/PocketMicPreview.props" />
 </Project>

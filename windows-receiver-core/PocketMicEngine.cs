@@ -105,7 +105,7 @@ public sealed class PocketMicEngine
     private EngineOptions? _currentOptions;
     private bool _monitorEnabled;
     private string? _lastMonitorError;
-    private Task? _receiveTask;
+    private Task? _receiveTask, _watchdogTask;
     private Task? _controlReceiveTask;
     private Task? _controlStatsTask;
     private Task? _stoppingTask;
@@ -200,6 +200,9 @@ public sealed class PocketMicEngine
 
     /// <summary>Raised when the status value or its message changes.</summary>
     public event EventHandler<EngineStatusUpdate>? StatusChanged;
+
+    // Synchronous, single receive thread. The frame is reused immediately after return.
+    public event Action<ReadOnlyMemory<byte>>? PhoneAudio;
 
     /// <summary>Raised at the update throttle while audio is arriving.</summary>
     public event EventHandler<EngineStats>? StatsUpdated;
@@ -393,8 +396,8 @@ public sealed class PocketMicEngine
                                           EntryPointNotFoundException or
                                           BadImageFormatException)
         {
-            // opus.dll not found — v2 packets will be rejected at the TryDecrypt
-            // level, but v1 PCM packets still work. The receiver degrades gracefully.
+            // Keep PCM available. Report missing Opus when compressed audio arrives.
+            _opusDecoder = null;
         }
 
         var pairingBytes = Encoding.UTF8.GetBytes(options.PairingKey);
@@ -430,7 +433,9 @@ public sealed class PocketMicEngine
         _trimmedPackets = 0;
         _packetOrder.Reset();
         _lastUpdateTick = 0;
-        _lastPacketTick = 0;
+        Volatile.Write(ref _lastPacketTick, 0);
+        _recentRms = 0;
+        _voice.ResetHistory();
         lock (_deliveryLock) _deliveryReceipt = null;
         _playbackStarted = false;
         _lastStatus = EngineStatus.Stopped;
@@ -452,6 +457,7 @@ public sealed class PocketMicEngine
         var runId = ++_runId;
         _receiveTask = Task.Run(() => ReceiveLoopGuardedAsync(udp, token, runId), token);
 
+        _watchdogTask = WatchSilenceAsync(token, runId);
         StartControlChannel(options, token, runId);
     }
 
@@ -485,6 +491,8 @@ public sealed class PocketMicEngine
     {
         var cts = _cts;
         var udp = _udp;
+        var watchdog = _watchdogTask;
+        _watchdogTask = null;
         var receiveTask = _receiveTask;
         var control = _control;
         var controlReceive = _controlReceiveTask;
@@ -509,7 +517,7 @@ public sealed class PocketMicEngine
         discovery?.Close();
         StopMonitorOutput();
 
-        foreach (var task in new[] { controlReceive, controlStats, discoveryReceive })
+        foreach (var task in new[] { controlReceive, controlStats, discoveryReceive, watchdog })
         {
             if (task is null) continue;
             try { await task.ConfigureAwait(false); }
@@ -1134,8 +1142,6 @@ public sealed class PocketMicEngine
                 _analytics?.RecordDiscoveryEvent("phone", phone.ToString());
             }
 
-            CheckForSilence(runId);
-
             var snapshot = Stats;
             (ulong Session, uint Sequence)? receipt;
             lock (_deliveryLock) receipt = _deliveryReceipt;
@@ -1181,9 +1187,20 @@ public sealed class PocketMicEngine
     /// Paused and lost are separated because they call for different actions: a pause is waited
     /// out, a loss means going and looking at the phone.
     /// </summary>
+    private async Task WatchSilenceAsync(CancellationToken token, long runId)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
+                CheckForSilence(runId);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
     private void CheckForSilence(long runId)
     {
-        var lastPacket = _lastPacketTick;
+        var lastPacket = Volatile.Read(ref _lastPacketTick);
         if (lastPacket == 0 || !IsCurrentRun(runId)) return;
 
         var analytics = _analytics;
@@ -1337,6 +1354,14 @@ public sealed class PocketMicEngine
                 {
                     _rejectedPackets++;
                     analytics?.RecordRejected();
+                    if (ShouldRaiseUpdate() && IsCurrentRun(runId))
+                    {
+                        RaiseStatus(EngineStatus.DatagramRejected, _opusDecoder == null
+                            ? "Opus unavailable. Restore opus.dll from the receiver package or send PCM."
+                            : "Unable to decode Opus audio. Check the phone’s audio format.");
+                        RaiseEndpoint(result.RemoteEndPoint);
+                        StatsUpdated?.Invoke(this, Stats);
+                    }
                     continue;
                 }
                 if (replacement is not null)
@@ -1365,13 +1390,14 @@ public sealed class PocketMicEngine
 
             // Remember where authenticated audio came from so statistics can be sent back.
             _phoneAddress = result.RemoteEndPoint.Address;
-            _lastPacketTick = Environment.TickCount64;
+            Volatile.Write(ref _lastPacketTick, Environment.TickCount64);
             analytics?.Connection.MarkAuthenticatedPacket();
 
             var buffer = _audioBuffer;
             // Condition before buffering, and measure the level after conditioning so the trim
             // logic sees the gated signal rather than raw room noise.
             _voice.Process(pcm);
+            PhoneAudio?.Invoke(pcm);
             _recentRms = AudioPipeline.SmoothedRms(_recentRms, pcm);
             buffer?.AddSamples(pcm, 0, pcm.Length);
             Volatile.Read(ref _monitorOutput)?.Buffer.AddSamples(pcm, 0, pcm.Length);

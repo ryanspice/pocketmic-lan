@@ -16,8 +16,8 @@ from pathlib import Path, PurePosixPath
 
 EXPECTED_APP_ID = "com.canopydigital.pocketmic.mac"
 EXPECTED_DRIVER_ID = "com.canopydigital.pocketmic.virtual-mic"
-EXPECTED_VERSION = "0.1.7"
-EXPECTED_BUILD = "10700"
+EXPECTED_VERSION = "0.2.1"
+EXPECTED_BUILD = "20100"
 EXPECTED_ARCHES = {"arm64", "x86_64"}
 REQUIRED_SUPPORT_FILES = {
     "README.md",

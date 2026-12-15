@@ -186,6 +186,16 @@ public sealed class VoiceProcessor
     /// </summary>
     public Action<float[], int>? DenoiseHook { get; set; }
 
+    internal void ResetHistory()
+    {
+        _hpX1 = _hpX2 = _hpY1 = _hpY2 = 0;
+        _presenceX1 = _presenceX2 = _presenceY1 = _presenceY2 = 0;
+        _dcX1 = _dcY1 = 0;
+        _noiseFloor = 0.002f;
+        _gateGain = _compGain = 1f;
+        _gateOpen = true;
+    }
+
     public VoiceProcessor()
     {
         DesignHighPass(85f);

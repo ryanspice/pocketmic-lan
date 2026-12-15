@@ -68,8 +68,8 @@ try {
         if ($_.Exception.Message -notmatch 'could not be stopped') { throw }
         $failed = $true
     }
-    if (-not $failed -or -not $stubbornProcess.KillCalled -or
-        ($stubbornProcess.Waits -join ',') -ne '3000,5000' -or
+    if (-not $failed -or $stubbornProcess.KillCalled -or
+        ($stubbornProcess.Waits -join ',') -ne '3000' -or
         -not (Test-Path -LiteralPath (Join-Path $installed 'previous-install.txt')) -or
         @(Get-ChildItem -LiteralPath $testPrograms -Directory -Filter '.PocketMic-install-*').Count) {
         throw 'Process-stop timeout did not preserve the old install and clean staging.'

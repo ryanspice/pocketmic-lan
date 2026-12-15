@@ -4,9 +4,7 @@ using System.Security.Cryptography;
 namespace PocketMicReceiver;
 
 /// <summary>
-/// Small settings file kept beside the executable. Auto-listen exists so the receiver answers
-/// discovery probes the moment it opens — without it the phone cannot find the PC until
-/// somebody clicks Start here, which defeats the point of auto-connect.
+/// Listening is opt-in. Pairing is saved independently of the receiver startup mode.
 /// </summary>
 public sealed class ReceiverSettings
 {
@@ -16,7 +14,7 @@ public sealed class ReceiverSettings
 
     public string OutputDevice { get; set; } = string.Empty;
 
-    public bool AutoListen { get; set; } = true;
+    public bool AutoListen { get; set; }
 
     public bool MinimizeToTray { get; set; } = true;
 
@@ -86,16 +84,37 @@ public sealed class ReceiverSettings
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "PocketMic");
             Directory.CreateDirectory(directory);
+#if POCKETMIC_PREVIEW
+            return Path.Combine(directory, "receiver-preview.json");
+#else
             return Path.Combine(directory, "receiver.json");
+#endif
         }
     }
+
+#if POCKETMIC_PREVIEW
+    private static ReceiverSettings InitialSettings()
+    {
+        // The installed receiver may own the port. Never start a second listener on first run.
+        var initial = new ReceiverSettings();
+        var stable = Path.Combine(Path.GetDirectoryName(SettingsPath)!, "receiver.json");
+        if (File.Exists(stable))
+            initial = JsonSerializer.Deserialize<ReceiverSettings>(File.ReadAllText(stable)) ?? initial;
+        initial.AutoListen = initial.StartMinimized = initial.SilentTakeover = false;
+        return initial;
+    }
+#endif
 
     public static ReceiverSettings Load()
     {
         try
         {
             var path = SettingsPath;
+#if POCKETMIC_PREVIEW
+            if (!File.Exists(path)) return InitialSettings();
+#else
             if (!File.Exists(path)) return new ReceiverSettings();
+#endif
             var json = File.ReadAllText(path);
             return JsonSerializer.Deserialize<ReceiverSettings>(json) ?? new ReceiverSettings();
         }

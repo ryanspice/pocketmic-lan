@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1] - Local candidate
+
+- Refresh Windows audio devices before starting and show actionable tray warnings. Allow speaker selection while monitoring is off.
+- Integrate local dictation in the modern receiver. Remember the language and model, support explicit text export and drain queued speech on overload.
+- Separate Android send failures from packets sent. Cancel a dismissed battery prompt and retain pending Start across rotation.
+
+## [0.2.0] - Local preview
+
+- Refresh the Windows tray and Mica quick panel, macOS receiver and phone status controls.
+- Bundle optional offline Whisper and Parakeet dictation in the Windows local preview. Keep capture and model downloads under user control.
+- Carry forward the Android 0.1.8 candidate's signature-protected Metro Shade controls. The new build number for Android and Apple is 20000.
+
 ## [0.1.7] - 2026-10-15
 
 ### Added

@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>PocketMicReceiver</AssemblyName>
     <RootNamespace>PocketMicReceiver</RootNamespace>
-    <Version>0.1.7</Version>
+    <Version>0.2.1</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\PocketMic.ico</ApplicationIcon>
   </PropertyGroup>
@@ -21,4 +21,5 @@
     <!-- Engine, protocol, DSP and settings live in Core so the WinUI 3 front end can share them. -->
     <ProjectReference Include="..\windows-receiver-core\PocketMicReceiver.Core.csproj" />
   </ItemGroup>
+  <Import Project="../scripts/PocketMicPreview.props" />
 </Project>

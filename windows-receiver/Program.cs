@@ -85,9 +85,8 @@ internal sealed class MainForm : MicaForm
     private readonly ComboBox _outputCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 430 };
     private readonly CheckBox _autoListenCheck = new()
     {
-        Text = "Start listening automatically (lets the phone discover this PC)",
+        Text = "Auto · start listening when PocketMic opens",
         AutoSize = true,
-        Checked = true,
     };
 
     private readonly TrackBar _bufferSlider = new()
@@ -208,7 +207,12 @@ internal sealed class MainForm : MicaForm
 
     public MainForm()
     {
+        _activeCaptureRoute = _captureRouting.Recover();
+#if POCKETMIC_DICTATION
+        Text = PreviewDictation.Title;
+#else
         Text = "PocketMic Receiver";
+#endif
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
         MinimumSize = new Size(860, 540);
         StartPosition = FormStartPosition.CenterScreen;
@@ -430,7 +434,7 @@ internal sealed class MainForm : MicaForm
     {
         if (_activeCaptureRoute is not null)
         {
-            _routingLabel.Text = $"Windows default microphone remains \"{_activeCaptureRouteName ?? "the previously selected virtual endpoint"}\". If playback now goes somewhere else, destination apps will not receive PocketMic audio. Restore before routing a different cable.";
+            _routingLabel.Text = _activeCaptureRoute.Recovered ? "Restore the earlier microphone for roles still using the cable." : $"Windows default microphone remains \"{_activeCaptureRouteName ?? "the previously selected virtual endpoint"}\". If playback now goes somewhere else, destination apps will not receive PocketMic audio. Restore before routing a different cable.";
             SetTone(_routingLabel, ThemeRole.Success);
             _makeDefaultMicButton.Enabled = true;
             _makeDefaultMicButton.Text = "Restore previous Windows microphone";
@@ -617,6 +621,7 @@ internal sealed class MainForm : MicaForm
         AutoSelectMonitorDevice();
         _monitorCheck.CheckedChanged += (_, _) =>
         {
+            if (_restoringMonitorSelection) return;
             var requested = _monitorCheck.Checked;
             // Apply live rather than only at the next start: the speakers must go quiet the
             // moment the box is unticked, not whenever the receiver happens to restart.
@@ -626,14 +631,13 @@ internal sealed class MainForm : MicaForm
                 _restoringMonitorSelection = true;
                 _monitorCheck.Checked = false;
                 _restoringMonitorSelection = false;
-                AutoSelectMonitorDevice();
                 MessageBox.Show(this, _engine.LastMonitorError ?? "The monitor output could not be opened.", "Monitor output unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            _monitorCombo.Enabled = _monitorCheck.Checked;
             _settings.MonitorEnabled = _engine.MonitorEnabled;
             _settings.Save();
         };
-        _monitorCombo.Enabled = _monitorCheck.Checked;
+        // A failed monitor must be replaceable before it is enabled again.
+        _monitorCombo.Enabled = true;
         _monitorCombo.SelectedIndexChanged += (_, _) =>
         {
             if (_restoringMonitorSelection || !_engine.IsRunning) return;
@@ -814,10 +818,8 @@ internal sealed class MainForm : MicaForm
                 _restoringMonitorSelection = true;
                 _monitorCheck.Checked = false;
                 _restoringMonitorSelection = false;
-                _monitorCombo.Enabled = false;
                 _settings.MonitorEnabled = false;
                 _settings.Save();
-                AutoSelectMonitorDevice();
                 MessageBox.Show(this, message, "Monitor output unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             });
         };
@@ -911,7 +913,9 @@ internal sealed class MainForm : MicaForm
     {
         if (disposing)
         {
+            var trayImage = _trayIcon.Icon;
             _trayIcon.Dispose();
+            trayImage?.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -967,12 +971,21 @@ internal sealed class MainForm : MicaForm
 
     private void SetUpTrayIcon()
     {
-        _trayIcon.Icon = Icon;
+        _trayIcon.Icon = MicrophoneTray.Create();
         _trayIcon.Text = "PocketMic Receiver";
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Show PocketMic", null, (_, _) => RestoreFromTray());
+#if POCKETMIC_DICTATION
+        _trayIcon.Text = PreviewDictation.Title;
+        menu.Items.Add("Open dictation", null, (_, _) =>
+        {
+            if (!PreviewDictation.TryOpen(modern: false))
+                MessageBox.Show(this, "Restore the dictation folder from the receiver package.", "Dictation unavailable");
+        });
+#endif
         menu.Items.Add(new ToolStripSeparator());
+        MicrophoneTray.AddSettings(menu);
         menu.Items.Add("Exit", null, (_, _) => RequestExit());
         _trayIcon.ContextMenuStrip = menu;
         _trayIcon.DoubleClick += (_, _) => RestoreFromTray();

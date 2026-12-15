@@ -39,6 +39,14 @@ dotnet test windows-receiver-tests/PocketMicReceiver.Tests.csproj -c Release --n
 .\scripts\test-windows-installer.ps1
 ```
 
+For the [0.2.1 local preview](local-preview-0.2.1.md), use Node 24 x64 with npm and run the following from the project root. The preview includes the locked speech runtime, leaves model weights external and skips the installer. Use a fresh output directory for each build.
+
+```powershell
+.\scripts\publish-windows.ps1 -LocalPreview -OpusDllPath $opusDllPath -OutputDirectory release\PocketMic-0.2.1-preview-01
+dotnet test windows-receiver-tests -c Release -p:PocketMicPreview=true
+dotnet run --project windows-dictation-tests -c Release
+```
+
 The publisher builds the modern and compatibility interfaces and produces `release/PocketMicReceiver-win-x64.zip`. It does not run the test suite. Without `-OpusDllPath`, a locally published package does not acquire a decoder automatically; do not claim release-equivalent Opus packaging. The 0.1.7 download includes the pinned decoder and notices.
 
 `-ClassicOnly` is for explicit compatibility builds, not the default release. The modern payload must include app XBF/PRI resources, runtime dependencies and notices. Package hashing and nested-path validation must cover the complete payload.
@@ -69,3 +77,7 @@ node scripts/validate-site-release.mjs
 Use existing ignored output directories. `release/` can contain backups and audit receipts as well as generated packages; never clean it wholesale. Temporary workspaces belong under ignored `workspaces/` when needed. The old version copies and registered worktrees are preservation boundaries until inspected.
 
 Run `python scripts/verify_release_versions.py` when preparing a candidate. Keep app versions unchanged for documentation-only work, and never move an existing release tag. [Testing](testing.md) defines evidence boundaries; the [0.1.7 record](releases/0.1.7/release.md) preserves that release's results.
+
+### Personal Windows upgrade with local dictation
+
+Use the same pinned Opus DLL as above. Run `./scripts/publish-windows.ps1 -WithDictation -OpusDllPath $opusDllPath` into a fresh output. This package uses the installed activation and settings paths. Extract it on the target PC and run `Install-Manual.cmd` to opt out of automatic listening during upgrade. The standard installer preserves an existing choice. Keep the package private until redistribution notices and release checks are complete.
