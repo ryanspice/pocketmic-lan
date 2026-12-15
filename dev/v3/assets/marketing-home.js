@@ -18,16 +18,16 @@ en:{
     "skip":"Skip to content",
     "nav.setup":"Setup","nav.lab":"Signal lab","nav.why":"Features","nav.latency":"Protocol","nav.faq":"FAQ",
     "head.dl":"Get the apps",
-    "hero.eyebrow":"ANDROID + WINDOWS",
-    "hero.h1":'Your phone.<br>Your <span class="gr">PC mic.</span>',
-    "hero.sub":"Stream your Android microphone to Windows over Wi-Fi. Dictate into a text field, record a voiceover or join a call. PocketMic sends audio directly to your PC.",
+    "hero.eyebrow":"ANDROID → WINDOWS",
+    "hero.h1":'Use your phone<br>as a <em>PC mic.</em>',
+    "hero.sub":"PocketMic sends your voice from Android to Windows over your own Wi-Fi. Dictate straight into a text field, or use a virtual audio cable for calls and recordings.",
     "hero.cta2":"VIEW THE SOURCE",
     "hero.spec1":"ANDROID APP → WINDOWS RECEIVER","hero.spec2":"PCM + OPUS AUDIO","hero.spec3":"AES-256-GCM ENCRYPTION","hero.spec4":"LOCAL NETWORK · NO CLOUD RELAY",
     "stage.live":"PREVIEW","stage.conn":"RECEIVER","stage.dev":"ANDROID · WINDOWS",
     "stage.wifi":"WI-FI · LAN","stage.cap":"INTERFACE PREVIEW — TRANSMITTER AND RECEIVER",
     "trust.mit":"MIT LICENCE","trust.gh":"ON GITHUB","trust.noacc":"NO ACCOUNT","trust.nocloud":"NO CLOUD RELAY","trust.plats":"ANDROID · WINDOWS",
     "setup.tag":"QUICK START",
-    "setup.h2":'Connected in <span class="gr">three steps.</span>',
+    "setup.h2":'Pair your phone and PC',
     "setup.sub":"Install the Android app and Windows receiver, connect them on the same trusted network, then choose an audio output.",
     "su1.h":"Install the Android app",
     "su1.p":"Install PocketMic on your phone and grant microphone permission when you start a session.",
@@ -38,13 +38,13 @@ en:{
     "su3.h":"Route audio to your app",
     "su3.p":"For calls, install VB-CABLE separately. Choose CABLE Input in PocketMic and CABLE Output as the microphone in your calling app.",
     "su3.bar":"SOUND SETTINGS","su3.in":"Input device","su3.opt1":"USB microphone","su3.opt2":"Headset","su3.opt4":"Line In",
-    "lab.tag":"02 — Signal lab",
-    "lab.h2":'See your signal <span class="ph">move.</span>',
+    "lab.tag":"SIGNAL LAB",
+    "lab.h2":'Try the level meter',
     "lab.sub":"An isolated browser demo. After you grant permission, its level meter reads your chosen microphone; the generated sample stays on this page. The moving link and packet-rate readout are illustrative: nothing is sent to PocketMic and no network audio is measured.",
     "console.title":"POCKETMIC — LOCAL AUDIO DEMO","console.link":"LOCAL VISUALIZATION · NO NETWORK","console.input":"LOCAL MIC INPUT",
     "lab.foot":"This browser demo reads only the microphone you choose here or generates a local sample. It does not connect to PocketMic or measure network audio.",
-    "why.tag":"03 — WHY",
-    "why.h2":'Built like a tool, <span class="gr">not a subscription.</span>',
+    "why.tag":"FEATURES",
+    "why.h2":'How PocketMic works',
     "feat1.h":"A native Android transmitter",
     "feat1.p":"PocketMic captures audio in its Android app and sends it to the Windows receiver over your local network. The phone needs the app and microphone permission.",
     "feat2.h":"PocketMic sends directly over your LAN",
@@ -53,8 +53,8 @@ en:{
     "feat3.p":"The receiver plays to a selected Windows device. To feed a call or recording app, select a virtual audio cable such as VB-CABLE, then choose its input in that app.",
     "feat4.h":"Designed for a private LAN",
     "feat4.p":"The phone and PC communicate directly with encrypted audio packets. Internet access is not needed for audio transport; use a trusted private network and do not expose the receiver to the public internet.",
-    "arch.tag":"04 — ARCHITECTURE",
-    "arch.h2":'The whole path, <span class="gr">on your network.</span>',
+    "arch.tag":"AUDIO PATH",
+    "arch.h2":'How audio reaches Windows',
     "arch.sub":"The Android transmitter sends encrypted UDP audio over your LAN to the Windows receiver. The receiver plays the stream to a selected Windows audio device. Internet access is not required for the audio path.",
     "arch.l1k":"PHONE","arch.l1v":"ANDROID APP · MIC CAPTURE",
     "arch.l2k":"LINK","arch.l2v":"PCM / OPUS · UDP · LAN",
@@ -62,7 +62,7 @@ en:{
     "arch.l4k":"OUTPUT","arch.l4v":"SELECTED WINDOWS DEVICE",
     "arch.cta":"VIEW THE SOURCE",
     "lat.tag":"05 — LATENCY",
-    "lat.h2":'Audio facts, <span class="gr">without guessed latency.</span>',
+    "lat.h2":'Audio formats and latency',
     "lat.sub":"No dated, reproducible end-to-end latency result is established for the current release candidate. The listed values describe protocol framing and receiver configuration.",
     "lat.label":"EXPLORE LATENCY",
     "lat.p1":"EXCELLENT WI-FI","lat.p2":"TYPICAL WI-FI","lat.p3":"BUSY CAFÉ",
@@ -75,8 +75,8 @@ en:{
     "dl.tag":"FREE · MIT · NO ACCOUNT",
     "dl.h2":'Get the Android app <span>and Windows receiver.</span>',
     "dl.all":"ALL RELEASES",
-    "faq.tag":"06 — FAQ",
-    "faq.h2":'Fair questions, <span class="gr">straight answers.</span>',
+    "faq.tag":"FAQ",
+    "faq.h2":'Common questions',
     "faq.q1":"Does PocketMic send audio through a server?",
     "faq.a1":"No. PocketMic sends audio directly from the phone to the computer over local-network UDP, with no account or cloud relay. If you route audio into an online call or recording app, that app may process or transmit it under its own policy.",
     "faq.q2":"Do I have to install an app on my phone?",
@@ -89,8 +89,8 @@ en:{
     "faq.a5":"Windows is the current published receiver. An unsigned macOS receiver preview is implemented and supports PCM v1 only; physical Mac installation and routing acceptance remain open. Android is the published transmitter; the iOS PCM publisher is experimental. Linux receiver support is planned for a later release.",
     "faq.q6":"Is it really open source?",
     "faq.a6":"The source for the Android app and desktop receivers is MIT-licensed and on <a href=\"https://github.com/ryanspice/pocketmic-lan\" target=\"_blank\" rel=\"noopener\">GitHub</a>. Open source is not a security certification. Report a reproducible issue or suggest a change.",
-    "coffee.tag":"07 — OPEN SOURCE",
-    "coffee.h2a":"Free, forever.","coffee.h2span":"Coffee, occasionally.",
+    "coffee.tag":"OPEN SOURCE",
+    "coffee.h2a":"Support ","coffee.h2span":"PocketMic",
     "coffee.lead":"PocketMic is MIT-licensed, ad-free, account-free and price-free. If it ends up on every call you take, a coffee is the entire business model — and it keeps the commits coming.",
     "coffee.cta1":"BUY ME A COFFEE","coffee.cta2":"VIEW SOURCE ON GITHUB",
     "coffee.sponsor":"OR SPONSOR THE WORK &rarr;",
@@ -194,6 +194,20 @@ var io = new IntersectionObserver(function(es){
 },{threshold:.12});
  $$('.rv').forEach(function(el){ io.observe(el); });
 
+// Keep existing section links usable on first load and history navigation.
+function revealReference() {
+  var section = document.getElementById(location.hash.slice(1));
+  if (section && section.matches('details.reference')) {
+    section.open = true;
+    section.scrollIntoView({block:'start'});
+  }
+}
+window.addEventListener('hashchange', revealReference);
+document.addEventListener('click', function(event) {
+  var link = event.target.closest('a[href^="#"]');
+  if (link && link.hash && link.hash === location.hash) revealReference();
+});
+revealReference();
 var navLinks = $$('.site-nav a');
 var spy = new IntersectionObserver(function(es){
   es.forEach(function(e){
@@ -203,7 +217,7 @@ var spy = new IntersectionObserver(function(es){
     }
   });
 },{rootMargin:'-45% 0px -50% 0px'});
-['setup','dictation','lab','why','faq'].forEach(function(id){
+['setup','dictation','lab','why','performance','faq'].forEach(function(id){
   var el = document.getElementById(id);
   if(el){ spy.observe(el); }
 });
