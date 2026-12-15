@@ -22,12 +22,12 @@ motion.addEventListener('change', lift);
 lift();
 
 const T = {
-  standby:"Standby", live:"Local mic", sim:"Simulation",
-  mic:"Use microphone", micStop:"Stop microphone", simB:"Try a sample", simStop:"Stop simulation",
+  standby:"Demo · Listening", live:"Local mic", sim:"Demo · Receiving audio",
+  mic:"Use microphone", micStop:"Stop microphone", simB:"Play sample", simStop:"Stop sample",
   mute:"Mute", unmute:"Unmute",
-  noteIdle:"Choose Use microphone, then speak. A taller wave means a stronger signal.",
+  noteIdle:"Try a sample or check your microphone here. No audio is recorded or sent.",
   noteLive:"Your microphone is on. Audio stays in this browser.",
-  noteSim:"Sample playing. The animation and packet-rate readout are illustrative.",
+  noteSim:"Browser sample only. The receiver and packet-rate readout are illustrative.",
   noteMuted:"LOCAL BROWSER DEMO MUTED — NO AUDIO IS SENT TO POCKETMIC.",
   noteNoApi:"Microphone input is unavailable. Try the simulation.",
   noteDenied:"Couldn’t open the microphone ({e}). You can still try the simulation.",
@@ -313,7 +313,7 @@ function showPhone(message) {
   phase = '';
   phoneTime.textContent = '00:00';
   phoneStatus.textContent = message || (active ? (pending ? 'Allow microphone' : phoneLocal ? 'Mic on · Local only' : 'Connecting…')
-    : phoneLocal ? 'Mic off' : 'Demo PC · Ready');
+    : phoneLocal ? 'Mic off' : 'Demo PC · Listening');
   phoneDetail.textContent = 'Audio stays here';
   describeSample();
   $('#demo-source').textContent = phoneLocal ? 'Browser mic' : 'Sample';
@@ -335,7 +335,7 @@ function showPhone(message) {
 function phoneFrame(now, seconds, time, level) {
   if (phoneTime.textContent !== time) phoneTime.textContent = time;
   if (mode === 'sim') {
-    const next = seconds < .45 ? 'Connecting…' : seconds < 1 ? 'Sending…' : 'Demo PC · Live';
+    const next = seconds < .45 ? 'Connecting…' : seconds < 1 ? 'Sending…' : 'PC · Receiving audio';
     if (phase !== next) {
       phase = next;
       phoneStatus.textContent = phase;
@@ -397,7 +397,7 @@ function refreshDemoUI(){
   muteBtn.setAttribute('aria-pressed', String(muted));
   var st = (mode === 'live') ? T.live : (mode === 'sim') ? T.sim : T.standby;
   conMode.textContent = st;
-  txStatus.textContent = st;
+  txStatus.textContent = mode === 'sim' ? 'Sample' : mode === 'live' ? T.live : 'Input';
   cvS.setAttribute('aria-label', mode === 'idle' ? 'Illustrative waveform' : st + ' waveform');
   lamp.classList.toggle('on', mode !== 'idle');
   liveChip.classList.toggle('off', mode === 'idle');

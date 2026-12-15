@@ -6,8 +6,8 @@
   width: 100%;
   min-width: 0;
   aspect-ratio: 8 / 5;
-  color-scheme: light;
-  color: #142139;
+  color-scheme: dark;
+  color: #edf3ff;
   text-align: left;
   font: 400 1rem/1.3 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   letter-spacing: normal;
@@ -23,17 +23,17 @@
   display: flex;
   flex-direction: column;
   transform: perspective(180cqw) rotateY(-8deg) rotateZ(-3deg) rotateX(4deg);
-  border: 1px solid #ffffffed;
+  border: 1px solid #aecaff61;
   border-radius: 2.2cqw;
   background:
-    radial-gradient(ellipse at top left, #fbfdff, transparent 57%),
-    linear-gradient(115deg, #d5e5ff 18%, #c0d8ff 57%, #d9d8ff);
+    radial-gradient(ellipse at top left, #344d73, transparent 57%),
+    linear-gradient(115deg, #192943 18%, #243150 57%, #343967);
   box-shadow:
-    inset 0 0 0 .16cqw #ffffff4d,
-    -.12cqw .25cqw .12cqw #aec1e5,
-    -.24cqw .47cqw .2cqw #b8c9e9,
-    0 1.3cqw 2.8cqw -1cqw #33419f30,
-    1.2cqw 5cqw 7cqw -2cqw #384ca038;
+    inset 0 0 0 .16cqw #d2ebff13,
+    -.12cqw .25cqw .12cqw #405578,
+    -.24cqw .47cqw .2cqw #223454,
+    0 1.3cqw 2.8cqw -1cqw #00092647,
+    1.2cqw 5cqw 7cqw -2cqw #0105147a;
 }
 .dictation-demo .dd-chrome {
   height: 7.7cqw;
@@ -41,9 +41,9 @@
   align-items: center;
   gap: 2.2cqw;
   padding-inline: 2.9cqw 2.35cqw;
-  font-size: 2.45cqw;
+  font-size: clamp(10px, 2.45cqw, 16px);
   font-weight: 500;
-  color: #27364d;
+  color: #d1ddfa;
   user-select: none;
 }
 .dictation-demo .dd-chrome svg {
@@ -61,10 +61,10 @@
   justify-content: space-between;
   align-self: end;
   height: 6.2cqw;
-  width: 33cqw;
+  width: max(33cqw, 98px);
   padding-inline: 2.35cqw 1.7cqw;
   border-radius: 1.45cqw 1.45cqw 0 0;
-  background: #fff;
+  background: #19253c;
 }
 .dictation-demo .dd-notepad {
   position: relative;
@@ -86,20 +86,20 @@
   flex: 1;
   padding: 3.1cqw 5.9cqw 0;
   border-radius: 0 0 2.1cqw 2.1cqw;
-  background: linear-gradient(166deg, #fff 45%, #f4f7ff);
+  background: linear-gradient(166deg, #19253c 36%, #141d32);
 }
 .dictation-demo .dd-heading {
   margin-bottom: 1.55cqw;
-  font-size: 5.45cqw;
+  font-size: min(5.45cqw, 38px);
   letter-spacing: -.043em;
   font-weight: 650;
   user-select: none;
 }
 .dictation-demo .dd-entry {
   position: relative;
-  font: 400 3.94cqw/1.44 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font: 400 clamp(12px, 3.94cqw, 27px)/1.44 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -.017em;
-  color: #30405c;
+  color: #c5d4ee;
   height: 4.42em;
 }
 .dictation-demo .dd-preview, .dictation-demo textarea {
@@ -121,12 +121,12 @@
 }
 .dictation-demo textarea {
   resize: none;
-  caret-color: #285ffa;
+  caret-color: #66dfff;
   opacity: 0;
 }
 .dictation-demo textarea:focus {
   opacity: 1;
-  outline: .18cqw solid #285ffa;
+  outline: max(1px, .18cqw) solid #79cfff;
   outline-offset: .65cqw;
   border-radius: .5cqw;
   scrollbar-width: thin;
@@ -140,7 +140,7 @@
   margin-left: .38cqw;
   vertical-align: -.18em;
   border-radius: .3cqw;
-  background: #285ffa;
+  background: #66dfff;
 }
 
 /* The entire floating meter is a single playback control. */
@@ -156,21 +156,22 @@
   min-height: 44px;
   padding: 0 2.45cqw 0 1.95cqw;
   margin: 0;
-  border: 1px solid white;
+  border: 1px solid #abc9ff75;
   border-radius: 10cqw;
-  color: #142654;
-  background: linear-gradient(112deg, #f5fbffec 4%, #fffffff5 42%, #e9edffeb);
+  color: #e9f4ff;
+  background: linear-gradient(112deg, #234167ed 4%, #1a2945f5 42%, #29355deb);
   backdrop-filter: blur(2cqw);
   box-shadow:
-    inset 0 -.54cqw 1cqw #899feb2b,
-    inset 0 .4cqw .65cqw white,
-    0 .28cqw .22cqw #879fc961,
-    0 .9cqw 2cqw -.5cqw #2c449638,
-    0 3cqw 4.6cqw -1.2cqw #28398754;
+    inset 0 -.54cqw 1cqw #536ad625,
+    inset 0 .25cqw .4cqw #c2e5ff24,
+    0 .28cqw .22cqw #0d193f61,
+    0 .9cqw 2cqw -.5cqw #00051c5e,
+    0 3cqw 4.6cqw -1.2cqw #00051c89;
   cursor: pointer;
 }
+.dictation-demo .dd-wave { filter: brightness(1.55) saturate(.83); }
 .dictation-demo .dd-player:focus-visible {
-  outline: 3px solid #104af2;
+  outline: 3px solid #87deff;
   outline-offset: 5px;
 }
 .dictation-demo .dd-mic, .dictation-demo .dd-action {
@@ -192,8 +193,8 @@
 .dictation-demo .dd-wave { width: 34cqw; }
 .dictation-demo .dd-action {
   width: 8.6cqw;
-  background: #dce5ff;
-  color: #2048ba;
+  background: #49669d80;
+  color: #bfe4ff;
 }
 .dictation-demo .dd-action svg { width: 52%; }
 .dictation-demo .dd-action path { display: none; }

@@ -72,8 +72,8 @@ vec3 polarSky(vec2 p){
     band *= (.5+rays) * bell((u-.78+.09*layer)*3.6);
     color += mix(vec3(.025,.49,.5),vec3(.26,.068,.48),layer*.45) * band * .59;
   }
-  color += vec3(.21,.29,.38)*bell(h*11.)*sun;
-  color += vec3(.25,.13,.2)*bell(h*15.)*bell((u-.54)*4.);
+  color += vec3(.13,.21,.32)*bell(h*11.)*sun;
+  color += vec3(.13,.08,.21)*bell(h*15.)*bell((u-.54)*4.);
   return color;
 }
 
@@ -85,8 +85,8 @@ vec3 ranges(vec2 p, vec3 sky){
     float layer = float(i);
     float offset = layer*45. + 29.;
     float x = mix(p.x, .33+p.x*.49,mobile) * (1. + .24*layer);
-    float mass = .021 + .085*bell((p.x-.98)*7.) + .047*bell((p.x-.54)*8.)
-                  + .045*bell((p.x-.03)*6.);
+    float mass = .012 + .045*bell((p.x-.98)*7.) + .025*bell((p.x-.54)*8.)
+                  + .02*bell((p.x-.03)*6.);
     float z = cloud(vec2(x*18.,offset));
     float top = (mass*(z*1.25+.2) + .016*n(vec2(x*96.,offset))
       + .006*n(vec2(x*310.,offset)) + .0025*n(vec2(x*880.,offset))) * (1.-layer*.28);
@@ -98,7 +98,7 @@ vec3 ranges(vec2 p, vec3 sky){
     float mist = bell(h*31.);
     vec3 rock = mix(vec3(.07,.16,.38),vec3(.013,.04,.14),layer*.46);
     vec3 ridge = mix(rock,vec3(.52,.74,1.), snow*.66) + vec3(.108,.155,.26)*mist;
-    sky = mix(sky,ridge, .58+.19*layer);
+    sky = mix(sky,ridge, .46+.19*layer);
   }
   return sky;
 }
@@ -150,85 +150,76 @@ void main(){
 }`;
 
 
-// A field of split, leaning ice fins. Each has an irregular six-sided
-// footprint, a sheared shoulder and sloping crown. The same vertices are
-// drawn upright and reflected across the lake.
+// A folded ribbon of ice. Each rib goes up the front face, across the
+// twisting crown and down the back. Ribs share vertices along the sheet.
 function sculpt() {
-  const points = [];
-  let seed = 152934;
-  const random = () => (seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296;
-  for (let row = 0; row < 3; row++) {
-    const count = [91, 64, 119][row];
-    for (let i = -12; i < count+11; i++) {
-      const u = (i + random()*.44) / count;
-      const width = (.91 + random()*.86) / count;
-      const z = 1.24 - .205*row + .05*Math.sin(u*15.+row) + .065*random();
-      const thickness = .07 + random()*.106;
-      const variation = random();
-      const peak = (.78 + random()*.28) * [1,.77,.395][row];
-      const slope = random()-.5;
-      const lean = .034 + random()*.143;
-      const ring = [];
-      for (let j=0; j<6; j++) {
-        const a = (j + .3*random()) * Math.PI/3;
-        ring.push([Math.cos(a) * (.42+.19*random()), Math.sin(a)*.52, random()]);
-      }
-      function vertex(j,section) {
-        const [dx,dz,rough] = ring[j%6];
-        const height = [0, .43+.37*rough, .88+.157*rough+dx*slope*.27+dz*.128][section];
-        const radius = [1.43,1.18,.77][section];
-        return [dx*width*radius, height, dz*thickness*radius, u, z, peak, lean, variation, j/6, row];
-      }
-      for (let j=0; j<6; j++) {
-        for (let k=0; k<2; k++) {
-          const a = vertex(j,k), b = vertex(j+1,k);
-          const c = vertex(j,k+1), d = vertex(j+1,k+1);
-          points.push(...a,...b,...c,...c,...b,...d);
-        }
-        if (j>0 && j<5) points.push(...vertex(0,2),...vertex(j,2),...vertex(j+1,2));
-      }
+  const points = [], triangles = [];
+  const section = [
+    [0,0],[.3,0],[.62,0],[.84,0],[1,0],
+    [1,.12],[1,.24],[1,.36],[1,.5],[1,.64],[1,.76],[1,.88],
+    [1,1],[.78,1],[.5,1],[0,1]
+  ];
+  const stride = section.length;
+  for (let i=-64; i<=576; i++) {
+    const u = i/512;
+    for (let j=0; j<stride; j++) {
+      const index = points.length/3;
+      points.push(u,...section[j]);
+      if (i===-64 || !j) continue;
+      const a = index-stride-1;
+      triangles.push(a,a+1,index, a,index,index-1);
     }
   }
-  return new Float32Array(points);
+  return {vertices:new Float32Array(points), indices:new Uint16Array(triangles)};
 }
 
 const iceVertex = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 offset;
-layout(location=1) in vec4 body;
-layout(location=2) in vec3 detail;
+layout(location=0) in vec3 section;
 uniform float history[41];
 uniform vec2 tilt;
 uniform float horizon, aspect, mobile, rise, mirror, center;
 out vec3 world;
 out vec4 local;
 out float amplitude;
-float bell(float v){ return exp(-v*v); }
+float bell(float v){return exp(-v*v);}
 void main(){
-  float x = body.x;
-  float distanceToPhone = abs(x-center);
-  float sampleIndex = min(39.99, max(0.,distanceToPhone-mix(.08,.22,mobile))*51. + detail.z*1.12);
-  int index = int(sampleIndex);
-  float bar = mix(history[40-index],history[39-index],fract(sampleIndex));
-  float left = .04 + .077*bell((x-.204)*12.) + .076*bell((x-.39)*18.);
-  float crest = .425*bell((x-.59)*9.) + .254*bell((x-.72)*13.) +
-                .66*bell((x-1.03)*6.6) + .27*bell((x-.92)*13.);
-  float narrow = .28*bell((x-.02)*4.) + .32*bell((x-.99)*4.8) + .1;
-  float profile = mix(left+crest,narrow,mobile);
-  float surface = .89 + .08*sin(x*53. + detail.z*.9) + .05*sin(x*117.);
-  float size = rise * body.z * profile * surface * (.46+.62*bar+.38*history[40]);
-  float y = offset.y*size;
-  float z = body.y + offset.z + y*(detail.x-.6)*.2;
-  float wx = (x-.5)*aspect*body.y + offset.x*aspect*body.y +
-             y*body.w*(.25+cos(x*16.)) + y*.084 + y*y*.087;
+  float x = section.x;
+  float h = section.y;
+  float across = section.z;
+  // New sound reaches the edges of the handset first. The older bars form
+  // outward-moving folds, with the back of the ridge trailing the front.
+  float delay = max(0.,abs(x-center)-mix(.082,.215,mobile))*50.;
+  float k = min(39.99,delay+across*2.);
+  int i = int(k);
+  float bar = mix(history[40-i],history[39-i],fract(k));
+  float pulse = rise * (.25 + .53*bar + .22*history[40]);
+  float turn = x*19.8 + .50 + .7*rise*(bar-.45);
+  float crest = .5+.5*cos(turn + across*3.76);
+  float ripple = .013+.023*bell((x-.134)*31.)+.082*bell((x-.31)*13.);
+  float swell = .395*bell((x-.603)*8.7) + .765*smoothstep(.604,1.04,x);
+  float profile = ripple+swell;
+  float rest = .009 + .58*ripple + .33*swell;
+  float wings = .79+.21*cos(11.*x+.45);
+  float height = mix(rest + pulse*profile, (.133+.354*pulse)*wings,mobile);
+  // Both crests stay above the frozen plane, including at zero input.
+  float wave = height * (.25 + .75*crest + .285*sin(across*3.14));
+  float count = mix(87.,32.,mobile);
+  float rib = x*count + 1.65*sin(4.*x);
+  float pleat = .5+.5*cos(rib*6.283185);
+  float z = .867 + .235*across + .024*sin(x*10.2+1.) + .009*pleat;
+  float y = h * wave * z * (1.-.044*(1.-pleat)*h);
+  // Roll the fins over the crest, leaving a fine glass edge at the tips.
+  float sweep = sin(11.*x + .28) * .075 + .092;
+  float shift = y * (.032 + sweep*across + .061*h*sin(x*18.)+.009*pleat);
+  float wx = (x-.5)*aspect*z + shift*min(aspect,1.);
   world = vec3(wx,y,z);
-  local = vec4(detail.xy,offset.y,detail.z);
-  amplitude = bar;
-  // Orbit a little around the rear bank. Near ridges move faster than distant ice.
-  float look = tilt.x*.112*min(1.,aspect);
-  float px = wx - look;
+  local = vec4(rib,h,across,x);
+  amplitude = bar*rise;
+  float look = tilt.x*.118*min(1.,aspect);
+  float px = wx-look;
   float depth = z - px*look*.4;
-  float py = y*mirror - .11 - .02*tilt.y;
+  float py = y*mirror-.11-.02*tilt.y;
   gl_Position = vec4(2.*(px/aspect + look*.64*depth),
                      2.*(py+(horizon-.5+.008*tilt.y)*depth),
                      1.16*depth-.72,depth);
@@ -241,42 +232,45 @@ in float amplitude;
 uniform float mirror;
 uniform vec2 tilt;
 void main(){
-  // Flat normals keep each real fracture face visible in the reflected pass.
   vec3 N = normalize(cross(dFdx(world),dFdy(world)));
-  if (N.z > 0.) N = -N;
-  float h = local.z;
-  float seed = local.x;
-  float facet = fract(local.y*6.);
-  float rim = pow(sat(1.-abs(N.z)),2.);
-  float light = max(0.,dot(N,normalize(vec3(-.74,.55,-.32))));
-  float glint = pow(max(0.,dot(N,normalize(vec3(.58+tilt.x*.46,.14,-.79)))),14.);
-  float across = local.y*6.+seed*14.;
-  vec2 p = vec2(across*4., h*6.+seed*79.);
-  float fractures = cloud(p*vec2(1.,.72));
-  float filament = n(p*vec2(4.,.52));
-  float caustic = bell((h-.26-.11*sin(across*1.6+fractures)-.13*amplitude)*8.);
-  float edge = 1.-smoothstep(.0,min(.24,fwidth(local.y)*4.4+.016),min(facet,1.-facet));
-  float frost = smoothstep(.73,.99,h+.24*(fractures-.45));
-  float seams = max(0.,1.-31.*abs(fract(.44*h+world.x*7.+.19*fractures+.16*seed)-.5));
-  float bands = n(vec2(world.x*8.,(world.y+world.x*.24)*197.+fractures*3.));
-  float scatter = (.22+.76*light)*(.57+.48*fractures)+glint*.47;
-  vec3 base = mix(vec3(.008,.05,.25),vec3(.016,.22,.58),seed);
-  vec3 color = base * (.55 + scatter);
-  color += vec3(.018,.45,.58) * scatter * (1.-h*.9);
-  color += vec3(.035,.28,.36)*caustic*(.35+filament);
-  color += vec3(.12,.37,.58) * (rim*.52+glint) * (.44+.56*fractures);
-  color += vec3(.31,.44,.63) * edge * (.18+.55*filament);
-  color += vec3(.19,.35,.52) * pow(filament,5.) * (.54+.46*fractures);
-  color *= .78+.34*fractures+.14*bands;
-  color += vec3(.14,.32,.34)*seams*(.12+filament*.71);
-  color += vec3(.28,.36,.55)*frost*(.32+light);
-  color += vec3(.39,.55,.72)*smoothstep(.91,1.01,h)*(.38+filament*.48);
-  color *= (.95-.08*local.w);
-  color += vec3(.14,.29,.49) * exp(-h*12.);
-  if (mirror<0.) color *= vec3(.51,.68,.82) * (1.-.46*h);
+  if (N.z>0.) N=-N;
+  float h = local.y;
+  float across = local.z;
+  float x = local.w;
+  float bar = amplitude;
+  float f = fract(local.x);
+  float pixel = clamp(fwidth(local.x),.014,.26);
+  float edge = 1.-smoothstep(0.,.012+pixel*.75,min(f,1.-f));
+  float bevel = exp(-13.*f) + .46*exp(-16.*(1.-f));
+  float gleam = pow(max(0.,dot(N,normalize(vec3(-.6+tilt.x*.42,.35,-.78)))),8.);
+  float frost = n(vec2(local.x*.86,(h+across)*3.));
+  float facet = .5+.5*cos((f-.15)*6.283185);
+  float roll = h + across;
+  float lip = bell((roll-1.)/(.014+.7*fwidth(roll)));
+  float tip = bell((across-.46)/(.018+fwidth(across)));
+  // Curves of light refract through the polished folds of each rib.
+  float axis = roll - .042*(f-.5) + .023*frost - .09*bar;
+  float band = axis-.56+.54*cos(22.*x-.7+.95*across+tilt.x*.5);
+  float ray = axis-.59-.53*cos(18.6*x+.1+across);
+  float blue = bell(band*5.);
+  float cyan = bell(ray*8.);
+  float source = .52+.48*cos(24.*x+4.8*h+tilt.x);
+  vec3 color = vec3(.003,.016,.088) + vec3(.015,.049,.14)*facet;
+  color += vec3(.018,.18,.44)*blue*(.32+frost+gleam);
+  color += vec3(.014,.37,.48)*cyan*(.41+.62*source+.35*bar);
+  color += vec3(.025,.14,.28)*gleam + vec3(.035,.17,.34)*bevel;
+  color += vec3(.13,.53,.62)*(bell(band*28.)+bell(ray*29.))*(.42+.55*facet);
+  color += vec3(.068,.48,.65)*exp(-14.*h)*(.24+source);
+  color += vec3(.19,.13,.38)*h*h*h*(.38+facet)*(.4+across);
+  color += vec3(.3,.58,.81)*edge*(.5+.5*frost);
+  color += vec3(.43,.59,.8)*(lip+tip*.66)*(.55+.41*facet);
+  // Fine lines of colour split near the fold like light inside a prism.
+  float caustic = bell((band+.068+.09*pow(f,3.))*62.) + bell((ray-.052-.059*f)*70.);
+  color += vec3(.14,.39,.52)*caustic*(.3+frost);
+  color += vec3(.18,.19,.33)*bell((axis-1.-.18*facet)*9.)*(.25+gleam);
+  if (mirror<0.) color *= vec3(.53,.74,.89)*(.88-.52*h);
   frag = vec4(color,1.);
 }`;
-
 
 const composite = common + `
 uniform sampler2D landscape;
@@ -301,22 +295,22 @@ void main(){
   float veil = bell((uv.y-.76+.09*sin(6.*x+.47*time))*7.);
   col += vec3(.014,.105,.133)*sweep*(.32+.68*rays)*veil*smoothstep(.23,.85,x);
   col += vec3(.02,.06,.08)*sheen*foreground*sweep;
-  float front = .11 + .02*tilt.y;
+  float front = .124 + .022*tilt.y;
   float reflected = smoothstep(front+.009,front+.045,lake);
   float scratch = n(p*vec2(46.,548.));
-  vec2 distorted = vec2(.002,.006)*(scratch-.5)*reflected;
-  vec4 layer = rise>.0 ? texture(ice,p+distorted) : vec4(0.);
-  if (reflected>.0 && rise>.001){
+  vec2 distorted = vec2(.001,.004)*(scratch-.5)*reflected;
+  vec4 layer = texture(ice,p+distorted);
+  if (reflected>.0){
     vec2 stepY = vec2(.001,.009)*reflected;
     layer = .46*layer + .27*(texture(ice,p+distorted-stepY) + texture(ice,p+distorted+stepY));
   }
   float light = (1.+.19*energy+.21*gesture*sheen);
-  float weight = smoothstep(.0,.18,rise) * (1.-reflected*.24);
+  float weight = .92-reflected*.27;
   col = col*(1.-layer.a*weight) + weight*light*layer.rgb;
   float distanceToPhone = length((p-vec2(center,horizon-.10))*vec2(aspect,1.));
   col += vec3(.012,.19,.25)*energy*bell(distanceToPhone*3.);
   col += vec3(.04,.13,.2)*rise*bell((lake-front)*37.)*(.3+.7*scratch);
-  col *= 1.-.28*smoothstep(.18,.36,lake);
+  col *= 1.-.5*smoothstep(.18,.36,lake);
   frag = vec4(col,1.);
 }`;
 
@@ -387,15 +381,15 @@ function build(gl) {
   }
   const land = target(1);
   const bank = target(2);
-  const rock = gl.createVertexArray();
+  const ribbon = gl.createVertexArray();
   const geometry = sculpt();
-  gl.bindVertexArray(rock);
+  gl.bindVertexArray(ribbon);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER,geometry,gl.STATIC_DRAW);
-  for (const [index,size,offset] of [[0,3,0],[1,4,3],[2,3,7]]) {
-    gl.enableVertexAttribArray(index);
-    gl.vertexAttribPointer(index,size,gl.FLOAT,false,40,offset*4);
-  }
+  gl.bufferData(gl.ARRAY_BUFFER,geometry.vertices,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geometry.indices,gl.STATIC_DRAW);
   gl.bindVertexArray(null);
   let width, height, compact;
   function layout(w,h,small) {
@@ -427,24 +421,35 @@ function build(gl) {
     gl.drawArrays(gl.TRIANGLES,0,3);
   }
   const history = new Float32Array(41);
-  let rise = 0, last = 0;
+  let rise = 0, last = 0, redraw = true, prevX, prevY;
   return function draw({w,h,small,center,x,y,gesture,energy,audio,bars,now,reset}) {
     if (reset) {
       rise = 0;
       history.fill(0);
     }
-    if (w!==width || h!==height || small!==compact) layout(w,h,small);
+    if (w!==width || h!==height || small!==compact) {
+      layout(w,h,small);
+      redraw = true;
+    }
     const elapsed = Math.min(now-last,100);
     last = now;
     const t = now*.001;
-    const blend = 1.-Math.exp(-elapsed/125);
+    const blend = 1.-Math.exp(-elapsed/170);
     rise += (Number(audio)-rise)*(1.-Math.exp(-elapsed/(audio ? 365 : 250)));
     if (!audio && rise<.001) rise=0;
     for (let i=0; i<history.length; i++) {
-      if (audio) history[i] += (bars[i]-history[i])*blend;
-      else if (!rise) history[i]=0;
+      if (audio) {
+        // Soften the envelope along the sheet without erasing syllables.
+        const left = bars[Math.max(0,i-1)], right = bars[Math.min(i+1,40)];
+        history[i] += ((left+2*bars[i]+right)*.25-history[i])*blend;
+      } else if (!rise) history[i]=0;
     }
-    if (rise>0.) {
+    // Keep the last resting mesh in its framebuffer. Only audio, a camera
+    // move or a resize needs another geometry and reflection pass.
+    const turned = Math.abs(prevX-x)+Math.abs(prevY-y)>.0005;
+    if (redraw || reset || turned || rise>0.) {
+      prevX=x; prevY=y;
+      redraw = rise>0.;
       gl.bindFramebuffer(gl.FRAMEBUFFER,bank);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(ridge);
@@ -453,11 +458,11 @@ function build(gl) {
       gl.uniform1f(u.rise,rise);
       gl.uniform1f(u.center,center);
       gl.uniform2f(u.tilt,x,y);
-      gl.bindVertexArray(rock);
+      gl.bindVertexArray(ribbon);
       gl.enable(gl.DEPTH_TEST);
       for (const side of [-1,1]) {
         gl.uniform1f(u.mirror,side);
-        gl.drawArrays(gl.TRIANGLES,0,geometry.length/10);
+        gl.drawElements(gl.TRIANGLES,geometry.indices.length,gl.UNSIGNED_SHORT,0);
       }
       gl.disable(gl.DEPTH_TEST);
       gl.bindVertexArray(null);
