@@ -11,6 +11,24 @@ public sealed class ReceiverActivationTests
     private static string Identity() => $"PocketMic.Activation.Test.{Guid.NewGuid():N}";
 
     [Fact]
+    public async Task SignInDuplicateLeavesExistingReceiverHiddenAndManualLaunchStillShowsIt()
+    {
+        var id = Identity();
+        var shown = 0;
+        var first = await ReceiverActivation.StartOrActivateAsync(() => shown++, applicationId: id, activateExistingWindow: false);
+        using var owner = first.Instance;
+        Assert.Equal(ReceiverActivationStatus.Primary, first.Status);
+        var background = await ReceiverActivation.StartOrActivateAsync(() => throw new Exception("Must not show"),
+            applicationId: id, activateExistingWindow: false);
+        Assert.Equal(ReceiverActivationStatus.ExistingInBackground, background.Status);
+        Assert.Null(background.Instance);
+        Assert.Equal(0, shown);
+        var manual = await ReceiverActivation.StartOrActivateAsync(() => { }, applicationId: id);
+        Assert.Equal(ReceiverActivationStatus.ActivatedExisting, manual.Status);
+        Assert.Equal(1, shown);
+    }
+
+    [Fact]
     public async Task UpdateExitUsesItsOwnCallbackWithoutShowingOrCreatingAReceiver()
     {
         var id = Identity();

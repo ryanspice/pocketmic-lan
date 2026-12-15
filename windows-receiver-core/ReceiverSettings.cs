@@ -16,6 +16,12 @@ public sealed class ReceiverSettings
 
     public bool AutoListen { get; set; }
 
+    /// <summary>Delay automatic listening after a Windows sign-in launch only, in seconds.</summary>
+    public int StartupDelaySeconds { get; set; } = 10;
+
+    /// <summary>Wait up to one minute for an IPv4 network after a sign-in launch.</summary>
+    public bool WaitForNetworkOnStartup { get; set; } = true;
+
     public bool MinimizeToTray { get; set; } = true;
 
     /// <summary>

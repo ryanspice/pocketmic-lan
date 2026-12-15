@@ -45,6 +45,8 @@ public class ReceiverSettingsTests
         Assert.Equal(string.Empty, settings.OutputDevice);
         Assert.Equal(DefaultAutoListen, settings.AutoListen);
         Assert.True(settings.MinimizeToTray);
+        Assert.Equal(10, settings.StartupDelaySeconds);
+        Assert.True(settings.WaitForNetworkOnStartup);
         Assert.False(settings.StartMinimized);
         Assert.False(settings.SilentTakeover);
         Assert.Equal(100, settings.PrebufferMilliseconds);
@@ -65,6 +67,8 @@ public class ReceiverSettingsTests
             PairingKey = "POCKETMIC-TEST",
             OutputDevice = "Speakers",
             AutoListen = false,
+            StartupDelaySeconds = 30,
+            WaitForNetworkOnStartup = false,
             MinimizeToTray = false,
             StartMinimized = true,
             SilentTakeover = true,
@@ -84,6 +88,8 @@ public class ReceiverSettingsTests
         Assert.Equal(original.PairingKey, loaded.PairingKey);
         Assert.Equal(original.OutputDevice, loaded.OutputDevice);
         Assert.Equal(original.AutoListen, loaded.AutoListen);
+        Assert.Equal(original.StartupDelaySeconds, loaded.StartupDelaySeconds);
+        Assert.Equal(original.WaitForNetworkOnStartup, loaded.WaitForNetworkOnStartup);
         Assert.Equal(original.MinimizeToTray, loaded.MinimizeToTray);
         Assert.Equal(original.StartMinimized, loaded.StartMinimized);
         Assert.Equal(original.SilentTakeover, loaded.SilentTakeover);

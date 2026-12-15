@@ -2,6 +2,7 @@
 
 - [Project overview, downloads and first connection](../README.md)
 - [Product intent](../INTENT.md) and [repository working instructions](../AGENTS.md)
+- [Repository operations, command discovery and recovery](../OPERATIONS.md), with the [Claude adapter](../CLAUDE.md)
 - [Builds, packaging and developer setup](development.md)
 - [Verification commands and physical acceptance](testing.md)
 - [Wire and control protocol](protocol.md)
@@ -9,6 +10,10 @@
 - [Windows interface, Mica, activation and fallback](windows-ui.md)
 - [Windows virtual microphone feasibility](plans/windows-virtual-microphone.md)
 - [Current roadmap and dispositions](plans/roadmap.md)
+- [Android quick-start, Metro Shade and Cortana plan](plans/android-quick-start.md)
+- [Analytics setup and launch outreach plan](plans/launch-outreach.md)
+- [Windows startup candidate verification, 2026-10-23](verification/windows-startup-2026-10-23.md)
+- [Windows startup installation verification, 2026-10-23](verification/windows-startup-install-2026-10-23.md)
 - [0.1.8 Apple development plan](plans/0.1.8-apple.md)
 - [0.1.7 release record](releases/0.1.7/release.md) and [Mica investigation](releases/0.1.7/mica.md)
 - [Version history](../CHANGELOG.md)

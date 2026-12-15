@@ -15,11 +15,14 @@ internal static class Program
 {
     private static int _showWindow;
     internal static bool ShowWindow => Volatile.Read(ref _showWindow) != 0;
+    internal static void RequestShowWindow() => Volatile.Write(ref _showWindow, 1);
+    internal static bool StartupLaunch { get; private set; }
 
     [STAThread]
     private static void Main(string[] args)
     {
         _showWindow = args.Contains("--show", StringComparer.OrdinalIgnoreCase) ? 1 : 0;
+        StartupLaunch = args.Contains("--startup", StringComparer.OrdinalIgnoreCase);
         if (args.Contains("--exit-for-update", StringComparer.OrdinalIgnoreCase))
         {
             var accepted = ReceiverActivation.RequestExitAsync(installationDirectory: AppContext.BaseDirectory).GetAwaiter().GetResult();
@@ -47,7 +50,7 @@ internal static class Program
                 try { current.BeginInvoke(new Action(current.RequestExit)); }
                 catch (InvalidOperationException) { /* The UI is already closing. */ }
             }
-        }).GetAwaiter().GetResult();
+        }, activateExistingWindow: !StartupLaunch || ShowWindow).GetAwaiter().GetResult();
         using var lifetime = activation.Instance;
         if (activation.Status != ReceiverActivationStatus.Primary)
         {
@@ -88,6 +91,16 @@ internal sealed class MainForm : MicaForm
         Text = "Auto · start listening when PocketMic opens",
         AutoSize = true,
     };
+    private readonly CheckBox _launchAtSignIn = new() { Text = "Launch PocketMic when I sign in to Windows", AutoSize = true };
+    private readonly NumericUpDown _startupDelay = new() { Minimum = 0, Maximum = ReceiverStartup.MaximumDelaySeconds, Width = 85 };
+    private readonly CheckBox _waitForNetwork = new() { Text = "Wait up to 60 seconds for a network at sign-in", AutoSize = true };
+    private readonly CheckBox _startMinimized = new() { Text = "Open in the tray (Start-menu launches still show the window)", AutoSize = true };
+    private readonly Label _startupRegistrationStatus = new() { AutoSize = true, MaximumSize = new Size(700, 0) };
+    private readonly WindowsStartupRegistration _startupRegistration = WindowsStartupRegistration.ForCurrentProcess();
+    private readonly CancellationTokenSource _startupCancellation = new();
+    private bool _reflectingStartup;
+
+    protected override bool ShowWithoutActivation => Program.StartupLaunch && !Program.ShowWindow;
 
     private readonly TrackBar _bufferSlider = new()
     {
@@ -315,8 +328,15 @@ internal sealed class MainForm : MicaForm
         root.Controls.Add(_makeDefaultMicButton);
         _makeDefaultMicButton.Click += (_, _) => MakeVirtualCableDefaultMicrophone();
         _outputCombo.SelectedIndexChanged += (_, _) => DescribeRouting(_outputCombo.SelectedItem as DeviceItem);
+        _advancedControls.Add(connectionGrid);
+        root.Controls.Add(SectionLabel("Windows startup"));
+        root.Controls.Add(_launchAtSignIn); root.Controls.Add(_startupRegistrationStatus);
         root.Controls.Add(_autoListenCheck);
-        _advancedControls.Add(_autoListenCheck);
+        var delayRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Top };
+        delayRow.Controls.Add(new Label { Text = "Sign-in start delay (seconds)", AutoSize = true, Margin = new Padding(0, 5, 12, 0) });
+        delayRow.Controls.Add(_startupDelay); root.Controls.Add(delayRow);
+        root.Controls.Add(_waitForNetwork); root.Controls.Add(_startMinimized);
+        root.Controls.Add(new Label { Text = "Sign-in launches stay in the tray. Start the microphone on the phone. A network address does not prove a phone connection.", AutoSize = true, MaximumSize = new Size(700, 0) });
 
         root.Controls.Add(_advancedCheck);
         var bufferSection = SectionLabel("Jitter buffer");
@@ -352,7 +372,7 @@ internal sealed class MainForm : MicaForm
 
         _startButton.Height = 42;
         _startButton.Padding = new Padding(14, 4, 14, 4);
-        _startButton.Click += async (_, _) => await ToggleReceiverAsync();
+        _startButton.Click += async (_, _) => { _startupCancellation.Cancel(); await ToggleReceiverAsync(); };
         root.Controls.Add(_startButton);
 
         var statusPanel = new FlowLayoutPanel
@@ -441,6 +461,12 @@ internal sealed class MainForm : MicaForm
             return;
         }
 
+        if (device?.DeviceNumber == -2)
+        {
+            _routingLabel.Text = "The saved playback output is unavailable. Connect it or choose another output.";
+            SetTone(_routingLabel, ThemeRole.Warning); _makeDefaultMicButton.Enabled = false;
+            _makeDefaultMicButton.Text = "Use PocketMic as Windows microphone"; return;
+        }
         var renderName = device is null
             ? null
             : device.DeviceNumber < 0 ? DefaultDeviceSwitcher.DefaultRenderFriendlyName() : device.Name;
@@ -572,6 +598,14 @@ internal sealed class MainForm : MicaForm
         _portText.Text = _settings.Port.ToString();
         _keyText.Text = _settings.PairingKey;
         _autoListenCheck.Checked = _settings.AutoListen;
+        _startupDelay.Value = Math.Clamp(_settings.StartupDelaySeconds, 0, ReceiverStartup.MaximumDelaySeconds);
+        _waitForNetwork.Checked = _settings.WaitForNetworkOnStartup;
+        _startMinimized.Checked = _settings.StartMinimized;
+        RefreshStartupRegistration();
+        _launchAtSignIn.CheckedChanged += (_, _) => ChangeStartupRegistration();
+        _startupDelay.ValueChanged += (_, _) => { _settings.StartupDelaySeconds = (int)_startupDelay.Value; _settings.Save(); };
+        _waitForNetwork.CheckedChanged += (_, _) => { _settings.WaitForNetworkOnStartup = _waitForNetwork.Checked; _settings.Save(); };
+        _startMinimized.CheckedChanged += (_, _) => { _settings.StartMinimized = _startMinimized.Checked; _settings.Save(); };
         var savedBuffer = Math.Clamp(_settings.PrebufferMilliseconds, _bufferSlider.Minimum, _bufferSlider.Maximum);
         var savedAutomaticBuffering = _settings.AutomaticBuffering;
         _automaticBufferingCheck.Checked = savedAutomaticBuffering;
@@ -594,7 +628,7 @@ internal sealed class MainForm : MicaForm
         {
             foreach (var item in _outputCombo.Items)
             {
-                if (item is DeviceItem device && device.ToString() == _settings.OutputDevice)
+                if (item is DeviceItem device && device.Name == _settings.OutputDevice)
                 {
                     _outputCombo.SelectedItem = item;
                     restored = true;
@@ -603,6 +637,12 @@ internal sealed class MainForm : MicaForm
             }
         }
 
+        if (!restored && !string.IsNullOrEmpty(_settings.OutputDevice))
+        {
+            var missing = new DeviceItem(-2, _settings.OutputDevice);
+            _outputCombo.Items.Add(missing); _outputCombo.SelectedItem = missing;
+            restored = true;
+        }
         if (restored)
         {
             // A restored device still has to be explained — the routing line is the only place
@@ -654,7 +694,7 @@ internal sealed class MainForm : MicaForm
             // leave the last working device saved until the next successful open.
             if (_monitorCheck.Checked && _engine.MonitorEnabled)
             {
-                _settings.MonitorDevice = selected.ToString();
+                _settings.MonitorDevice = selected.Name;
                 _settings.Save();
             }
         };
@@ -662,6 +702,7 @@ internal sealed class MainForm : MicaForm
         _autoListenCheck.CheckedChanged += (_, _) =>
         {
             _settings.AutoListen = _autoListenCheck.Checked;
+            if (!_settings.AutoListen) _startupCancellation.Cancel();
             _settings.Save();
         };
 
@@ -669,18 +710,56 @@ internal sealed class MainForm : MicaForm
         // a message box against an unshown form.
         Shown += async (_, _) =>
         {
-            if (_autoListenCheck.Checked && _keyText.Text.Length >= 8 && !_engine.IsRunning)
+            if (Program.StartupLaunch && !Program.ShowWindow) HideToTray(quiet: true);
+            try
             {
-                await ToggleReceiverAsync();
+                if (_autoListenCheck.Checked && _keyText.Text.Length >= 8 && !_engine.IsRunning)
+                {
+                    var ready = await new ReceiverStartup().WaitAsync(Program.StartupLaunch && !Program.ShowWindow,
+                        _settings.StartupDelaySeconds, _settings.WaitForNetworkOnStartup,
+                        message => _statusLabel.Text = message, _startupCancellation.Token);
+                    if (!ready) { RestoreFromTray(); return; }
+                    if (_closing || IsDisposed || !_autoListenCheck.Checked || _engine.IsRunning) return;
+                    await ToggleReceiverAsync();
+                    if (!_engine.IsRunning) { RestoreFromTray(); return; }
+                }
+                // Explicit desktop/Start-menu launches remain visible. A failed auto-start also
+                // remains visible so the user can correct the error instead of losing the window.
+                if (!Program.ShowWindow && (Program.StartupLaunch || _settings.StartMinimized) &&
+                    (!_autoListenCheck.Checked || _engine.IsRunning))
+                {
+                    HideToTray(quiet: Program.StartupLaunch);
+                }
             }
-            // Explicit desktop/Start-menu launches remain visible. A failed auto-start also
-            // remains visible so the user can correct the error instead of losing the window.
-            if (!Program.ShowWindow && _settings.StartMinimized &&
-                (!_autoListenCheck.Checked || _engine.IsRunning))
-            {
-                HideToTray();
-            }
+            catch (OperationCanceledException) { if (!IsDisposed && !_closing && !_engine.IsRunning) _statusLabel.Text = "Stopped"; }
         };
+    }
+
+    private void RefreshStartupRegistration()
+    {
+        _reflectingStartup = true;
+        try
+        {
+            var state = _startupRegistration.Read();
+            _launchAtSignIn.Checked = state == StartupRegistrationState.ThisCopy;
+            _startupRegistrationStatus.Text = state == StartupRegistrationState.OtherCopy
+                ? "Another PocketMic copy owns Windows startup. Change it from that copy or Windows Startup apps."
+                : state == StartupRegistrationState.ThisCopy
+                    ? "Registered for this user. Windows Startup apps can also disable it. Keep this app in its current folder."
+                    : "Off. Enabling this registers only this copy for your Windows user.";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        { _launchAtSignIn.Enabled = false; _startupRegistrationStatus.Text = "Windows startup settings are unavailable."; }
+        finally { _reflectingStartup = false; }
+    }
+
+    private void ChangeStartupRegistration()
+    {
+        if (_reflectingStartup) return;
+        try { _startupRegistration.SetEnabled(_launchAtSignIn.Checked); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException or InvalidOperationException)
+        { MessageBox.Show(this, error.Message, "Windows startup unchanged", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        RefreshStartupRegistration();
     }
 
     /// <summary>
@@ -805,7 +884,7 @@ internal sealed class MainForm : MicaForm
         // once the device has opened keeps a monitor that never worked out of the settings file.
         _engine.MonitorStarted += (_, _) =>
         {
-            _settings.MonitorDevice = (_monitorCombo.SelectedItem as DeviceItem)?.ToString() ?? string.Empty;
+            _settings.MonitorDevice = (_monitorCombo.SelectedItem as DeviceItem)?.Name ?? string.Empty;
             _settings.Save();
         };
 
@@ -1001,6 +1080,7 @@ internal sealed class MainForm : MicaForm
 
     internal void RestoreFromTray()
     {
+        Program.RequestShowWindow();
         Show();
         WindowState = FormWindowState.Normal;
         ShowInTaskbar = true;
@@ -1008,11 +1088,12 @@ internal sealed class MainForm : MicaForm
         Activate();
     }
 
-    private void HideToTray()
+    private void HideToTray(bool quiet = false)
     {
         _trayIcon.Visible = true;
         ShowInTaskbar = false;
         Hide();
+        if (quiet) return;
         _trayIcon.ShowBalloonTip(
             2000,
             "PocketMic Receiver",
@@ -1025,7 +1106,7 @@ internal sealed class MainForm : MicaForm
         _settings.Port = port;
         _settings.PairingKey = pairingKey;
         _settings.AutoListen = _autoListenCheck.Checked;
-        _settings.OutputDevice = (_outputCombo.SelectedItem as DeviceItem)?.ToString() ?? string.Empty;
+        _settings.OutputDevice = (_outputCombo.SelectedItem as DeviceItem)?.Name ?? string.Empty;
         _settings.Save();
     }
 
@@ -1070,12 +1151,15 @@ internal sealed class MainForm : MicaForm
         {
             foreach (var item in _monitorCombo.Items)
             {
-                if (item is DeviceItem saved && saved.ToString() == _settings.MonitorDevice)
+                if (item is DeviceItem saved && saved.Name == _settings.MonitorDevice)
                 {
                     _monitorCombo.SelectedItem = item;
                     return;
                 }
             }
+            var missing = new DeviceItem(-2, _settings.MonitorDevice);
+            _monitorCombo.Items.Add(missing); _monitorCombo.SelectedItem = missing;
+            return;
         }
 
         foreach (var item in _monitorCombo.Items)
@@ -1166,6 +1250,27 @@ internal sealed class MainForm : MicaForm
             await _stoppingTask;
         }
         if (_engine.IsRunning || _closing) return;
+
+        // Device indices can change while startup waits. Re-enumerate by the selected name,
+        // retaining an unavailable entry rather than silently falling back to speakers.
+        var outputName = (_outputCombo.SelectedItem as DeviceItem)?.Name ?? _settings.OutputDevice;
+        var monitorName = (_monitorCombo.SelectedItem as DeviceItem)?.Name ?? _settings.MonitorDevice;
+        PopulateOutputs();
+        static void RestoreChoice(ComboBox combo, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return;
+            var selected = combo.Items.Cast<DeviceItem>().FirstOrDefault(device => device.Name == name);
+            if (selected is null) { selected = new DeviceItem(-2, name); combo.Items.Add(selected); }
+            combo.SelectedItem = selected;
+        }
+        RestoreChoice(_outputCombo, outputName); RestoreChoice(_monitorCombo, monitorName);
+        if ((_outputCombo.SelectedItem as DeviceItem)?.DeviceNumber == -2 ||
+            (_monitorCheck.Checked && (_monitorCombo.SelectedItem as DeviceItem)?.DeviceNumber == -2))
+        {
+            MessageBox.Show(this, "Connect the saved output/monitor, or choose another device before starting. Your saved choice has been kept.",
+                "Saved audio device unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
 
         if (!int.TryParse(_portText.Text, out var port) ||
             port is < ControlProtocol.MinAudioPort or > ControlProtocol.MaxAudioPort)
@@ -1451,6 +1556,7 @@ internal sealed class MainForm : MicaForm
 
         eventArgs.Cancel = true;
         _closing = true;
+        _startupCancellation.Cancel();
         _startButton.Enabled = false;
         try
         {
@@ -1464,6 +1570,6 @@ internal sealed class MainForm : MicaForm
 
     private sealed record DeviceItem(int DeviceNumber, string Name)
     {
-        public override string ToString() => Name;
+        public override string ToString() => DeviceNumber == -2 ? $"{Name} (unavailable)" : Name;
     }
 }

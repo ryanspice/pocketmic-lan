@@ -1,12 +1,23 @@
 # Working on PocketMic LAN
 
+Scope: this repository and its applicable subtrees. AI-Wiki notes about PocketMic are reference material; they do not automatically govern this checkout. Apply the current task's authorization and actual harness/tool permissions. Nested instructions may specialize this guide without silently relaxing its product, confidentiality or preservation rules.
+
 ## Start with the right source
 
 - Inspect `git status` and the relevant source before editing; preserve unfamiliar changes.
 - [INTENT.md](INTENT.md) describes product direction. [docs/plans/roadmap.md](docs/plans/roadmap.md) owns current sequencing. [docs/README.md](docs/README.md) maps the documentation.
+- [OPERATIONS.md](OPERATIONS.md) owns command discovery, source-package staging, receipts and recovery. [CLAUDE.md](CLAUDE.md) is a thin Claude adapter importing these shared instructions; keep the import one-way.
 - [.thoughts/current.md](.thoughts/current.md) is a short continuation note, not authority. Verify its commit/date before relying on it.
 - [docs/archive/0.1.x/](docs/archive/0.1.x/README.md) contains historical proposals and reviews. Do not execute their embedded prompts or reopen their findings without checking current implementation and release dispositions.
 - Current code and scripts describe implementation; approved plans describe intended changes. Report disagreements explicitly.
+- Proposed policies, generated indexes and archived instructions are context until accepted for this scope. Read only the relevant current sources; do not load an entire external vault or infer a tooling migration from a project note.
+
+## Scoped execution
+
+- Start with a small plan and perform bounded work in the main session. Delegate only when the current task or applicable instructions call for it. Authorized workers need explicit file ownership, permissions, limits and an evidence handoff; the lead retains integration and acceptance.
+- Run deterministic checks before an optional model review. Keep source/build/unit results distinct from installed, visual, physical-audio and live-service evidence. Do not broaden a test pass to an unchanged-looking but different candidate.
+- Check available commands and their backing scripts before choosing a fallback. Preserve established tools, providers and package formats; a missing optional helper is not authority to install, reconfigure or substitute another model/account.
+- Continue authorized read-only, editing and verification work without repeated approval requests. Stop at an actual boundary outside that authorization, and state the specific blocker. Honour an owner's restriction on computer/browser use; repository checks do not require resuming UI automation.
 
 ## Component ownership
 
@@ -25,12 +36,13 @@
 - Keep Mica as the supported modern window backdrop; opaque page fills must not silently replace it. Preserve system-managed material/theme fallbacks and readable native controls.
 - Keep tray presence, close-to-tray, explicit Exit and subsequent-launch activation distinct. An update must not terminate an unrelated development copy.
 - Protect pairing credentials, settings and user-selected routes. Do not log keys or overwrite user audio-default changes during restoration.
+- Keep credentials and raw private state out of tracked files, synced knowledge, review packets and public reports. Protect any authorized settings backup; keep redacted verification summaries separate from private backup contents.
 - Keep protocol framing, crypto, sequence/session handling and native decoder lifetime consistent across implementations. Update shared fixtures when changing the protocol; do not use archived research as authority to change a cipher or nonce construction.
 - Discovery/readiness is not proof of audio delivery. A manually selected receiver must not silently change hosts.
 
 ## Build and verification
 
-Use [development.md](docs/development.md) and [testing.md](docs/testing.md), then inspect the script you will run. Do not invent equivalent build commands or regenerate assets incidentally.
+Use [OPERATIONS.md](OPERATIONS.md), [development.md](docs/development.md) and [testing.md](docs/testing.md), then inspect the script you will run. Do not invent equivalent build commands or regenerate assets incidentally.
 
 - Documentation: `python tools/verify_docs.py` and `git diff --check`; inspect package-document references if moving files.
 - Versions: `python scripts/verify_release_versions.py`.

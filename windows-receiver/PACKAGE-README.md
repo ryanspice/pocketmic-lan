@@ -29,6 +29,16 @@ Expand **Dictation options and vocabulary** for a floating level indicator, live
 
 VB-CABLE is third-party software and is not included in this ZIP. The receiver's **Use PocketMic as Windows microphone** control changes Windows recording defaults; check the selected cable before using it.
 
+## Optional startup with Windows
+
+In **Windows startup**, enable **Launch PocketMic when I sign in to Windows** for this Windows user. It is off until you enable it. Sign-in launches stay in the tray; Desktop/Start Menu shortcuts still bring the window forward. Keep a portable copy in a permanent folder before registering it.
+
+**Start listening automatically** separately controls whether the receiver starts listening. The sign-in delay defaults to 10 seconds (0–300 allowed), followed by an optional wait of up to 60 seconds for a local network address. No internet connection is required. Start receiver skips a pending wait; Exit or disabling automatic listening cancels it. If no network becomes ready, the receiver stays stopped and shows an explanation. Start the microphone on the phone; a listening receiver or local network address is not proof of connected audio.
+
+Saved output/monitor choices are preserved if their devices are temporarily unavailable. Connect the device or choose another output to start. Windows Startup apps can also disable launch; PocketMic does not override that setting.
+
+Only the registered copy can turn its entry off. To migrate from a portable copy, disable startup there before enabling it in the installed copy. If the old copy was deleted, inspect `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` in Registry Editor and remove only its stale `PocketMic Receiver` value. Do not remove other values or the Run key. Disabling it in Windows Startup apps does not remove that registration.
+
 ## Network and troubleshooting
 
 - Keep the phone and PC on the same private network. Do not port-forward the receiver.

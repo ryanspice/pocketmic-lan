@@ -10,13 +10,15 @@ namespace PocketMicReceiver.WinUI;
 public partial class App : Application
 {
     private readonly bool _show;
+    private readonly bool _startup;
     public static MainWindow? ReceiverWindow { get; private set; }
     private static int _pendingShow;
     private static int _pendingExit;
 
-    public App(bool show)
+    public App(bool show, bool startup)
     {
         _show = show;
+        _startup = startup;
         UnhandledException += (_, args) => StartupDiagnostics.Failure("XAML unhandled exception", args.Exception);
         StartupDiagnostics.Write("Initializing App.xaml resources");
         try { InitializeComponent(); }
@@ -59,7 +61,7 @@ public partial class App : Application
             }
             var pendingShow = Interlocked.Exchange(ref _pendingShow, 0) != 0;
             var show = _show || pendingShow;
-            ReceiverWindow.Start(show);
+            ReceiverWindow.Start(show, _startup);
             StartupDiagnostics.Write("Window startup dispatched");
         }
         catch (Exception error) { StartupDiagnostics.Failure("OnLaunched", error); throw; }
@@ -78,10 +80,13 @@ internal static class Program
         try
         {
             WinRT.ComWrappersSupport.InitializeComWrappers();
-            var activation = ReceiverActivation.StartOrActivateAsync(App.RequestShow, requestExit: App.RequestExit).GetAwaiter().GetResult();
+            var show = Array.Exists(args, value => value.Equals("--show", StringComparison.OrdinalIgnoreCase));
+            var startup = Array.Exists(args, value => value.Equals("--startup", StringComparison.OrdinalIgnoreCase));
+            var activation = ReceiverActivation.StartOrActivateAsync(App.RequestShow, requestExit: App.RequestExit,
+                activateExistingWindow: !startup || show).GetAwaiter().GetResult();
             if (activation.Status != ReceiverActivationStatus.Primary)
             {
-                Environment.ExitCode = activation.Status == ReceiverActivationStatus.ActivatedExisting ? 0 : 2;
+                Environment.ExitCode = activation.Status == ReceiverActivationStatus.ExistingUnresponsive ? 2 : 0;
                 return;
             }
             using var owner = activation.Instance;
@@ -92,7 +97,7 @@ internal static class Program
             {
                 SynchronizationContext.SetSynchronizationContext(
                     new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
-                _ = new App(Array.Exists(args, value => value.Equals("--show", StringComparison.OrdinalIgnoreCase)));
+                _ = new App(show, startup);
             });
         }
         catch (Exception error) { StartupDiagnostics.Failure("Program.Main", error); throw; }

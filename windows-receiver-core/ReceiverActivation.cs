@@ -8,7 +8,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace PocketMicReceiver;
 
-public enum ReceiverActivationStatus { Primary, ActivatedExisting, ExistingUnresponsive }
+public enum ReceiverActivationStatus { Primary, ActivatedExisting, ExistingUnresponsive, ExistingInBackground }
 
 public sealed record ReceiverActivationResult(ReceiverActivationStatus Status, ReceiverActivation? Instance);
 
@@ -55,10 +55,12 @@ public sealed class ReceiverActivation : IDisposable
     /// Call before starting either UI. Primary means this host may start; ActivatedExisting
     /// means exit normally. ExistingUnresponsive means report the blocked activation and exit,
     /// without launching a competing receiver. Both front ends must use the same applicationId.
+    /// Set activateExistingWindow=false for sign-in launches; ExistingInBackground then means
+    /// an owner is already present and was left untouched, without sending SHOW.
     /// </summary>
     public static async Task<ReceiverActivationResult> StartOrActivateAsync(Action showWindow,
         TimeSpan? timeout = null, CancellationToken cancellationToken = default,
-        string applicationId = ReceiverId, Action? requestExit = null)
+        string applicationId = ReceiverId, Action? requestExit = null, bool activateExistingWindow = true)
     {
         ArgumentNullException.ThrowIfNull(showWindow);
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
@@ -85,6 +87,9 @@ public sealed class ReceiverActivation : IDisposable
                     }
                     return new(ReceiverActivationStatus.Primary, primary);
                 }
+                // A sign-in launch must not surface or disturb an existing receiver. Mutex
+                // ownership is sufficient here; do not send SHOW or take over an unready host.
+                if (!activateExistingWindow) return new(ReceiverActivationStatus.ExistingInBackground, null);
                 if (await SendCommandAsync(pipeName, ShowCommand, deadline.Token).ConfigureAwait(false))
                     return new(ReceiverActivationStatus.ActivatedExisting, null);
                 // The incumbent may have exited between the ownership check and pipe connect.

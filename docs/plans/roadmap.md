@@ -8,7 +8,13 @@ The previous source candidate is preserved as `v0.1.6`; the consolidated release
 
 The [release record](../releases/0.1.7/release.md) owns the implementation changes, reviewer dispositions and dated test evidence. It includes modern Windows Mica, classic fallback, shared Android-derived icons, tray/single-instance activation, complete XAML/runtime/Opus packaging, installer preservation, and Android pairing/discovery/endpoint/DSP fixes. Owner-confirmed Mica and tray/Start behaviour remain acceptance for that exact unchanged build.
 
-## Next bounded milestone: 0.1.8 Apple development delivery
+## Current owner-requested work: desktop startup and launch planning
+
+As of 2026-10-23, prioritize optional Windows sign-in launch, a configurable automatic-listen delay, bounded network readiness and preserved saved audio destinations. Both Windows interfaces use the shared implementation; [Windows UI guidance](../windows-ui.md#optional-windows-sign-in-startup) owns its behaviour. Build/unit evidence remains separate from actual sign-in, hidden-window, device-arrival and physical-audio acceptance. No app version is changed by this work.
+
+Android remains planning-only: [quick-start integrations](android-quick-start.md) cover the located Metro Shade quick actions, native Quick Settings, widget/Home live tile, explicit start-on-open and Cortana/search commands using PocketMic's existing foreground service. [Launch outreach](launch-outreach.md) owns GA4 setup, a local six-post draft generator and current community research. Account/property creation, telemetry integration, external scheduling and publication need their own actual execution receipts; draft preparation does not establish them.
+
+## Following bounded milestone: 0.1.8 Apple development delivery
 
 Follow the [Apple plan](0.1.8-apple.md). Reuse the existing simulator/unsigned archive and universal Mac app/driver workflows. The next work is physical interoperability, driver install/routing/recovery, reproducible tester delivery and explicit signing decisions. Do not describe the existing CI artifacts as a future implementation task, or change app versions until preparing an actual candidate.
 
