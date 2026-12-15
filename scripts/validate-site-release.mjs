@@ -96,7 +96,7 @@ for (const [selector, target, href] of [
 
 const homeScript = read("dev/v3/assets/marketing-home.js");
 const subsiteScript = read("dev/v3/assets/subsite.js");
-assert.ok(homeScript.includes("getAttribute('data-stable-version')"), "runtime download labels must use the checked-in stable version");
+assert.ok(homeScript.includes("getAttribute('data-default-version')"), "runtime download labels must use the checked-in default version");
 assert.ok(!/v\d+\.\d+\.\d+/.test(homeScript), "homepage script must not override channel metadata with a fixed version");
 assert.ok(homepage.includes('<script src="assets/subsite.js" defer></script>'), "homepage must load shared navigation and conversion hooks");
 assert.ok(subsiteScript.includes("pocketmic:conversion"), "shared site controls must emit the local conversion event");
@@ -190,4 +190,4 @@ for (const disclosure of ["Google Fonts", "fonts.googleapis.com", "microphone de
   assert.ok(privacyPage.includes(disclosure), `privacy page is missing the ${disclosure} disclosure`);
 }
 
-console.log(`Canonical dev/v3 site: ${publicRoutes.length} routes, local links/hooks, locale defaults, and stable ${release.version} / development ${releaseManifest.channels.prerelease.version} downloads are consistent.`);
+console.log(`Canonical dev/v3 site: ${publicRoutes.length} routes, local links/hooks, locale defaults, and default ${release.version} / previous stable ${releaseManifest.channels.stable.version} downloads are consistent.`);

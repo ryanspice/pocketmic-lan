@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 const repository = "https://github.com/ryanspice/pocketmic-lan";
 const assetNames = { android: "app-debug.apk", windows: "PocketMicReceiver-win-x64.zip" };
-const labels = { stable: "Stable release", prerelease: "Development prerelease" };
+const labels = { stable: "Previous stable release", prerelease: "Development prerelease" };
 export const releasePagePaths = [
   "index.html", "download/index.html", "download/android/index.html",
   "download/windows/index.html", "release-notes/index.html", "roadmap/index.html",
@@ -16,8 +16,8 @@ function channelContent(html, channel) {
     assert.ok(Object.hasOwn(labels, block[1]), `unknown download channel ${block[1]}`);
     assert.ok(!/<section\b/i.test(block[0].slice(block[0].indexOf(">") + 1)), "release channel sections must not contain nested sections");
   }
-  if (channel === "prerelease") return blocks.filter((block) => block[1] === channel).map((block) => block[0]).join("\n");
-  return blocks.filter((block) => block[1] === "prerelease").reduce((content, block) => content.replace(block[0], ""), html);
+  if (channel === "stable") return blocks.filter((block) => block[1] === channel).map((block) => block[0]).join("\n");
+  return blocks.filter((block) => block[1] === "stable").reduce((content, block) => content.replace(block[0], ""), html);
 }
 
 function validateAsset(content, asset, platform, context) {
@@ -32,21 +32,21 @@ function validateAsset(content, asset, platform, context) {
   }
 }
 
-function validatePrereleaseOptIn(content, version, pagePath) {
+function validatePreviousRelease(content, version, pagePath) {
   const disclosures = [...content.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/gi)];
-  assert.equal(disclosures.length, 1, `${pagePath} prerelease downloads must have one opt-in details disclosure`);
+  assert.equal(disclosures.length, 1, `${pagePath} stable downloads must have one opt-in details disclosure`);
   const [disclosure, attributes, body] = disclosures[0];
   const names = [...attributes.matchAll(/\s+([^\s=/>]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g)].map((match) => match[1].toLowerCase());
-  assert.ok(!names.includes("open"), `${pagePath} prerelease opt-in disclosure must be closed by default`);
+  assert.ok(!names.includes("open"), `${pagePath} stable opt-in disclosure must be closed by default`);
   const summary = body.match(/^\s*<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1];
-  assert.ok(summary, `${pagePath} prerelease opt-in disclosure must start with a summary`);
-  assert.ok(summary.replace(/<[^>]+>/g, "").includes(`${labels.prerelease} · ${version}`), `${pagePath} prerelease summary must explicitly label its development channel and version`);
-  assert.ok(!/<a\b/i.test(summary), `${pagePath} prerelease links must require expanding the opt-in disclosure`);
-  assert.ok(!/<a\b/i.test(content.replace(disclosure, "")), `${pagePath} prerelease links must stay inside the opt-in disclosure`);
+  assert.ok(summary, `${pagePath} stable opt-in disclosure must start with a summary`);
+  assert.ok(summary.replace(/<[^>]+>/g, "").includes(`${labels.stable} · ${version}`), `${pagePath} stable summary must explicitly label its stable channel and version`);
+  assert.ok(!/<a\b/i.test(summary), `${pagePath} stable links must require expanding the opt-in disclosure`);
+  assert.ok(!/<a\b/i.test(content.replace(disclosure, "")), `${pagePath} stable links must stay inside the opt-in disclosure`);
 }
 
 export function validateReleaseChannels(manifest, pages) {
-  assert.equal(manifest.defaultChannel, "stable", "default downloads must use the stable channel");
+  assert.equal(manifest.defaultChannel, "prerelease", "the website defaults to the development prerelease");
   assert.match(manifest.checkedOn, /^\d{4}-\d{2}-\d{2}$/, "checkedOn must be an ISO date");
   assert.deepEqual(Object.keys(manifest.channels).sort(), ["prerelease", "stable"], "manifest must distinguish both release channels");
   for (const [channel, release] of Object.entries(manifest.channels)) {
@@ -78,7 +78,7 @@ export function validateReleaseChannels(manifest, pages) {
       assert.ok(content.includes(release.version), `${pagePath} ${channel} must show its manifest version`);
       assert.ok(content.includes(labels[channel]), `${pagePath} ${channel} must state its channel label`);
       assert.ok(content.includes(`${labels[channel]} · ${release.version}`), `${pagePath} ${channel} displayed channel version must match its manifest`);
-      if (channel === "prerelease" && pagePath !== "roadmap/index.html") validatePrereleaseOptIn(content, release.version, pagePath);
+      if (channel === "stable" && pagePath !== "roadmap/index.html") validatePreviousRelease(content, release.version, pagePath);
       assert.ok(!content.includes(manifest.channels[channel === "stable" ? "prerelease" : "stable"].android.url), `${pagePath} ${channel} contains the other channel's Android download`);
       assert.ok(!content.includes(manifest.channels[channel === "stable" ? "prerelease" : "stable"].windows.url), `${pagePath} ${channel} contains the other channel's Windows download`);
       const allowedLinks = new Set([release.releaseUrl, release.android.url, release.windows.url, `${repository}/releases/download/${release.version}/SHA256SUMS.txt`]);
@@ -87,17 +87,28 @@ export function validateReleaseChannels(manifest, pages) {
       }
       if (pagePath.includes("download/android/")) validateAsset(content, release.android, "android", `${pagePath} ${channel}`);
       if (pagePath.includes("download/windows/")) validateAsset(content, release.windows, "windows", `${pagePath} ${channel}`);
-      if (pagePath === "release-notes/index.html" || (pagePath === "download/index.html" && channel === "prerelease")) {
+      if (pagePath === "release-notes/index.html" || pagePath === "download/index.html") {
         for (const platform of Object.keys(assetNames)) validateAsset(content, release[platform], platform, `${pagePath} ${channel}`);
       }
     }
-    const stable = channelContent(html, "stable");
-    assert.ok(!stable.includes(manifest.channels.prerelease.version), `${pagePath} must keep prerelease version text inside its labelled section`);
+    const primary = channelContent(html, manifest.defaultChannel);
+    if (pagePath.startsWith("download/")) {
+      const current = manifest.channels[manifest.defaultChannel];
+      for (const platform of Object.keys(assetNames)) {
+        if (pagePath !== "download/index.html" && !pagePath.includes("/" + platform + "/")) continue;
+        const href = 'href="' + current[platform].url + '"';
+        assert.ok(primary.includes(href) && html.indexOf(href) < html.indexOf('data-release-channel="stable"'),
+          pagePath + " needs the current download before the previous stable release");
+      }
+      const versions = [...primary.matchAll(/Development prerelease · (v[\d.]+)/g)];
+      assert.ok(versions.every(([, version]) => version === current.version), pagePath + " displayed channel version must match the manifest");
+    }
+    assert.ok(!primary.includes(manifest.channels.stable.version), `${pagePath} must keep previous version text inside its labelled section`);
   }
-  const homepage = channelContent(pages.get("index.html"), "stable");
-  assert.ok(homepage.includes(`data-stable-version="${manifest.channels.stable.version}"`), "homepage runtime labels must use the manifest stable version");
+  const homepage = channelContent(pages.get("index.html"), manifest.defaultChannel);
+  assert.ok(homepage.includes(`data-default-version="${manifest.channels[manifest.defaultChannel].version}"`), "homepage runtime labels must use the manifest default version");
   const jsonLd = homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i)?.[1];
-  assert.equal(JSON.parse(jsonLd).softwareVersion, manifest.channels.stable.version.slice(1), "homepage structured data must describe the default stable release");
+  assert.equal(JSON.parse(jsonLd).softwareVersion, manifest.channels[manifest.defaultChannel].version.slice(1), "homepage structured data must describe the default release");
   const roadmap = pages.get("roadmap/index.html");
   for (const [key, attribute] of [["sourceBaseline", "data-source-baseline"], ["nextMilestone", "data-next-milestone"]]) {
     assert.ok(roadmap.includes(`${attribute}="${manifest[key].version}"`), `roadmap must identify the manifest ${key} version`);

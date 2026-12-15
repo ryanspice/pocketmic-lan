@@ -18,7 +18,7 @@ en:{
     "skip":"Skip to content",
     "nav.setup":"SETUP","nav.lab":"SIGNAL LAB","nav.why":"WHY","nav.latency":"PROTOCOL","nav.faq":"FAQ",
     "head.dl":"DOWNLOAD",
-    "hero.eyebrow":"ANDROID → WINDOWS · FREE &amp; OPEN SOURCE · STABLE DOWNLOADS",
+    "hero.eyebrow":"ANDROID → WINDOWS · FREE &amp; OPEN SOURCE · PREVIEW DOWNLOADS",
     "hero.h1":'Your phone is <span class="gr">already</span> a great microphone.',
     "hero.sub":"PocketMic LAN streams audio from an Android app to a Windows receiver over your local network. Audio uses AES-256-GCM encryption; route it to calling and recording apps with a Windows audio device.",
     "hero.cta2":"VIEW THE SOURCE",
@@ -123,8 +123,8 @@ en:{
     noteNoApi:"MICROPHONE API UNAVAILABLE — TRY THE GENERATED LOCAL SAMPLE.",
     noteDenied:"MIC ACCESS DENIED ({e}) — TRY THE GENERATED LOCAL SAMPLE.",
     rec:"LOCAL",pkts:"FRAMES",frames:"frames",typical:"TYPICAL",
-    dlWin:"WINDOWS RECEIVER",dlAndroid:"ANDROID APK",dlAny:"STABLE DOWNLOADS",
-    subWin:"STABLE RELEASE",subAndroid:"STABLE RELEASE",subAny:"STABLE RELEASE",
+    dlWin:"WINDOWS RECEIVER",dlAndroid:"ANDROID APK",dlAny:"PREVIEW DOWNLOADS",
+    subWin:"DEVELOPMENT PRERELEASE",subAndroid:"DEVELOPMENT PRERELEASE",subAny:"DEVELOPMENT PRERELEASE",
     localOnly:"LOCAL DEMO ONLY",
     themeAuto:"Theme: follow your system",themeLight:"Theme: light",themeDark:"Theme: dark"
   }
@@ -231,7 +231,7 @@ var os = detectOS();
 function paintCTA(){
   var label = os === 'windows' ? T.dlWin : os === 'android' ? T.dlAndroid : T.dlAny;
   var sub = os === 'windows' ? T.subWin : os === 'android' ? T.subAndroid : T.subAny;
-  var version = $('#dlSub').getAttribute('data-stable-version');
+  var version = $('#dlSub').getAttribute('data-default-version');
   label += ' · ' + version;
   sub += ' · ' + version;
   $('#heroCtaLbl').textContent = label;

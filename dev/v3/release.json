@@ -1,5 +1,5 @@
 {
-  "defaultChannel": "stable",
+  "defaultChannel": "prerelease",
   "checkedOn": "2026-12-15",
   "channels": {
     "stable": {

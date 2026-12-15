@@ -20,11 +20,11 @@ test("checked-in channels agree with all canonical release pages", () => {
   validateReleaseChannels(manifest, pages);
 });
 
-test("a stable primary download cannot silently become a prerelease", () => {
+test("a previous stable download cannot silently become a prerelease", () => {
   rejectPageChange("download/android/index.html", stable.android.url, prerelease.android.url, /stable contains the other channel/);
 });
 
-test("a prerelease download cannot point back to stable", () => {
+test("a primary download cannot point back to stable", () => {
   rejectPageChange("download/windows/index.html", prerelease.windows.url, stable.windows.url, /prerelease contains the other channel/);
 });
 
@@ -57,7 +57,7 @@ test("rounded display size must also agree with metadata", () => {
 });
 
 test("signing disclosure is part of each artifact contract", () => {
-  rejectPageChange("download/windows/index.html", "<dd>unsigned</dd>", "<dd>signed</dd>", /stable windows is missing its manifest signing/);
+  rejectPageChange("download/windows/index.html", "<dd>unsigned</dd>", "<dd>signed</dd>", /prerelease windows is missing its manifest signing/);
 });
 
 test("a prerelease must be visibly labelled as development", () => {
@@ -66,43 +66,43 @@ test("a prerelease must be visibly labelled as development", () => {
   assert.throws(() => validateReleaseChannels(manifest, changed), /prerelease must state its channel label/);
 });
 
-test("removing the optional development section cannot hide the channel contract", () => {
+test("removing the optional previous stable section cannot hide the channel contract", () => {
   const changed = new Map(pages);
-  changed.set("index.html", pages.get("index.html").replace(/<section\b[^>]*data-release-channel="prerelease"[\s\S]*?<\/section>/, ""));
-  assert.throws(() => validateReleaseChannels(manifest, changed), /prerelease must show its manifest version/);
+  changed.set("index.html", pages.get("index.html").replace(/<section\b[^>]*data-release-channel="stable"[\s\S]*?<\/section>/, ""));
+  assert.throws(() => validateReleaseChannels(manifest, changed), /stable must show its manifest version/);
 });
 
 for (const pagePath of releasePagePaths.filter((relative) => relative !== "roadmap/index.html")) {
-  test(`${pagePath} development downloads must stay closed by default`, () => {
+  test(`${pagePath} previous stable downloads must stay closed by default`, () => {
     for (const attribute of ["open", 'open="false"']) {
       const changed = new Map(pages);
       const html = pages.get(pagePath);
-      // Scope the mutation to the development section: homepage has other details.
-      const offset = html.indexOf('data-release-channel="prerelease"');
+      // Scope the mutation to the previous stable section: homepage has other details.
+      const offset = html.indexOf('data-release-channel="stable"');
       changed.set(pagePath, html.slice(0, offset) + html.slice(offset).replace("<details", `<details ${attribute}`));
       assert.throws(() => validateReleaseChannels(manifest, changed), /must be closed by default/);
     }
   });
 
-  test(`${pagePath} development downloads require an opt-in disclosure`, () => {
+  test(`${pagePath} previous stable downloads require an opt-in disclosure`, () => {
     const changed = new Map(pages);
-    changed.set(pagePath, pages.get(pagePath).replace(/(<section\b[^>]*data-release-channel="prerelease"[\s\S]*?)<details\b[^>]*>([\s\S]*?)<\/details>/, "$1$2"));
+    changed.set(pagePath, pages.get(pagePath).replace(/(<section\b[^>]*data-release-channel="stable"[\s\S]*?)<details\b[^>]*>([\s\S]*?)<\/details>/, "$1$2"));
     assert.throws(() => validateReleaseChannels(manifest, changed), /must have one opt-in details disclosure/);
   });
 
-  test(`${pagePath} development summary must disclose its channel before expanding`, () => {
+  test(`${pagePath} previous stable summary must disclose its channel before expanding`, () => {
     const changed = new Map(pages);
-    const label = `Development prerelease · ${prerelease.version}`;
+    const label = `Previous stable release · ${stable.version}`;
     const html = pages.get(pagePath);
-    const offset = html.indexOf('data-release-channel="prerelease"');
+    const offset = html.indexOf('data-release-channel="stable"');
     changed.set(pagePath, html.slice(0, offset) + html.slice(offset).replace(label, "More downloads").replace("</summary>", `</summary><p>${label}</p>`));
-    assert.throws(() => validateReleaseChannels(manifest, changed), /summary must explicitly label its development channel and version/);
+    assert.throws(() => validateReleaseChannels(manifest, changed), /summary must explicitly label its stable channel and version/);
   });
 }
 
-test("development download links cannot escape a closed disclosure", () => {
+test("previous stable download links cannot escape a closed disclosure", () => {
   const changed = new Map(pages);
-  changed.set("download/index.html", pages.get("download/index.html").replace("</details>", `</details><a href="${prerelease.android.url}">Development APK</a>`));
+  changed.set("download/index.html", pages.get("download/index.html").replace(/<\/details>(?=\s*<\/div>\s*<\/section>)/, `</details><a href="${stable.android.url}">Development APK</a>`));
   assert.throws(() => validateReleaseChannels(manifest, changed), /links must stay inside the opt-in disclosure/);
 });
 
@@ -115,12 +115,12 @@ test("manifest channel flags and URLs cannot disagree", () => {
   assert.throws(() => validateReleaseChannels(changed, pages), /asset URL must pin its channel version/);
 });
 
-test("homepage structured data remains on stable", () => {
-  rejectPageChange("index.html", `"softwareVersion": "${stable.version.slice(1)}"`, `"softwareVersion": "${prerelease.version.slice(1)}"`, /structured data must describe the default stable/);
+test("homepage structured data matches the default version", () => {
+  rejectPageChange("index.html", `"softwareVersion": "${prerelease.version.slice(1)}"`, `"softwareVersion": "${stable.version.slice(1)}"`, /structured data must describe the default release/);
 });
 
 test("homepage runtime labels cannot show a different version from the default download", () => {
-  rejectPageChange("index.html", `data-stable-version="${stable.version}"`, 'data-stable-version="v9.9.9"', /runtime labels must use the manifest stable version/);
+  rejectPageChange("index.html", `data-default-version="${prerelease.version}"`, 'data-default-version="v9.9.9"', /runtime labels must use the manifest default version/);
 });
 
 test("roadmap milestone and source baseline follow metadata", () => {
@@ -154,8 +154,14 @@ test("a coordinated metadata and page update needs no validator version edits", 
     substitutions.set(changed[key].version, version);
     changed[key].version = version;
   }
-  substitutions.set(`"softwareVersion": "${stable.version.slice(1)}"`, `"softwareVersion": "${changed.channels.stable.version.slice(1)}"`);
+  substitutions.set(`"softwareVersion": "${prerelease.version.slice(1)}"`, `"softwareVersion": "${changed.channels.prerelease.version.slice(1)}"`);
   const pattern = new RegExp([...substitutions.keys()].map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
   const changedPages = new Map([...pages].map(([relative, html]) => [relative, html.replace(pattern, (value) => substitutions.get(value))]));
   validateReleaseChannels(changed, changedPages);
+});
+
+test("the primary download remains the current prerelease", () => {
+  const changed = structuredClone(manifest);
+  changed.defaultChannel = "stable";
+  assert.throws(() => validateReleaseChannels(changed, pages), /website defaults/);
 });
