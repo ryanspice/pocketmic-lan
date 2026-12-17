@@ -24,6 +24,7 @@
     <string name="connection_pairing_key">Mifteya cotkirinê</string>
     <string name="status_ready">Amade</string>
     <string name="status_connecting">Tê girêdan</string>
+    <string name="status_mic_silenced">Androidê mîkrofon demkî rawestand</string>
     <string name="status_live_confirmed">Weşan çalak e — PC piştrast kir</string>
     <string name="status_sending_waiting">Tê şandin — hê bersiva PC nehatiye</string>
     <string name="status_reconnecting">Dîsa tê girêdan — tomarkirin didome</string>

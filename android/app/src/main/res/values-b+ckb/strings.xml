@@ -24,6 +24,7 @@
     <string name="connection_pairing_key">کلیلی هاوتاکردن</string>
     <string name="status_ready">ئامادە</string>
     <string name="status_connecting">پەیوەندی دەکرێت</string>
+    <string name="status_mic_silenced">ئەندرۆید مایکرۆفۆنی بۆ ماوەیەک ڕاگرت</string>
     <string name="status_live_confirmed">پەخشکردن چالاکە — کۆمپیوتەر پشتڕاستی کردووەتەوە</string>
     <string name="status_sending_waiting">دەنێردرێت — وەڵامی کۆمپیوتەر هێشتا نەهاتووە</string>
     <string name="status_reconnecting">دووبارە پەیوەندی دەکرێت — تۆمارکردن بەردەوامە</string>

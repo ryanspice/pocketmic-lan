@@ -300,6 +300,8 @@ class MicStreamingService : Service() {
             var targetHost = config.host
             var targetPort = config.port
             var lastWifiPolicyCheck = streamStartedAt
+            var lastCaptureCheck = streamStartedAt
+            var micSilenced = false
 
             coroutineContext.ensureActive()
 
@@ -428,10 +430,16 @@ class MicStreamingService : Service() {
                 if (updateUi) {
                     uiTick = 0
                     val now = SystemClock.elapsedRealtime()
+                    // Android supplies silence during handoff. Keep packet timing and session intact.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && now - lastCaptureCheck >= 500L) {
+                        lastCaptureCheck = now
+                        micSilenced = recorder.activeRecordingConfiguration?.isClientSilenced == true
+                    }
                     val rms = sqrt(sumSquares / samples.size) / Short.MAX_VALUE
                     val visualLevel = (rms * 4.0).toFloat().coerceIn(0f, 1f)
                     StreamingState.update {
                         it.copy(
+                            micSilenced = micSilenced,
                             level = visualLevel,
                             packetsSent = senderTelemetry.sent,
                             sendFailures = senderTelemetry.failures,
@@ -602,6 +610,12 @@ class MicStreamingService : Service() {
             try {
                 candidate = AudioRecord.Builder()
                     .setAudioSource(source)
+                    .apply {
+                        // Voice processing defaults to private capture, outranking foreground apps.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                            source == MediaRecorder.AudioSource.VOICE_COMMUNICATION
+                        ) setPrivacySensitive(false)
+                    }
                     .setAudioFormat(format)
                     .setBufferSizeInBytes(bufferSizeBytes)
                     .build()
@@ -644,9 +658,10 @@ class MicStreamingService : Service() {
 
     private fun audioSourceCandidates(mode: CaptureMode): List<Int> {
         val candidates = mutableListOf<Int>()
-        if (mode == CaptureMode.VOICE) {
+        // Android 10 supports automatic handoff but has no privacy override.
+        if (mode == CaptureMode.VOICE && Build.VERSION.SDK_INT != Build.VERSION_CODES.Q) {
             candidates += MediaRecorder.AudioSource.VOICE_COMMUNICATION
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        } else if (mode != CaptureMode.VOICE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             val audioManager = getSystemService(AudioManager::class.java)
             val supportsUnprocessed = audioManager
                 ?.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED)

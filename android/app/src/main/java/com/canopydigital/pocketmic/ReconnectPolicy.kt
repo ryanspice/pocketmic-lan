@@ -44,13 +44,8 @@ object ReconnectPolicy {
      */
     const val CONNECT_GRACE_MS = 5_000L
 
-    /**
-     * How long to keep trying before failing. Deliberately generous: this is a LAN utility, and
-     * the common causes — the receiver being restarted, a Wi-Fi roam, a laptop waking — all
-     * resolve inside a minute. Giving up early would trade the bug being fixed here for a
-     * different one, where the app abandons a link that was about to come back.
-     */
-    const val GIVE_UP_AFTER_MS = 60_000L
+    /** Includes initial grace and loss detection time in the delivery loop. */
+    const val GIVE_UP_AFTER_MS = 30_000L
     const val DELIVERY_TIMEOUT_MS = 2_000L
 
     /**
@@ -97,6 +92,9 @@ object ReconnectPolicy {
         lastStatsAtMillis: Long = lastProgressAtMillis): LinkAction {
         val fresh = lastStatsAtMillis > streamStartedAtMillis && nowMillis - lastStatsAtMillis < STATS_TIMEOUT_MS &&
             lastProgressAtMillis > streamStartedAtMillis && nowMillis - lastProgressAtMillis < DELIVERY_TIMEOUT_MS
+        // Discovery and control-only replies cannot extend an audio outage.
+        val lastDelivery = maxOf(streamStartedAtMillis, lastProgressAtMillis)
+        if (nowMillis - lastDelivery >= GIVE_UP_AFTER_MS) return LinkAction.GIVE_UP
         return if (streaming) when {
             fresh -> LinkAction.CONTINUE
             nowMillis - streamStartedAtMillis < CONNECT_GRACE_MS -> LinkAction.CONTINUE
