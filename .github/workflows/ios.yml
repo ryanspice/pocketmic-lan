@@ -58,35 +58,31 @@ jobs:
           -sdk iphonesimulator -configuration Debug
           -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build-for-testing
 
-      # The runner lists several iOS runtimes. Use the newest one, which matches the
-      # selected Xcode. Booting is heavy, so it starts after the build.
-      - name: Boot an iPhone Simulator
+      # Booting a Simulator on a fresh runner takes minutes. This test needs only the iOS
+      # Simulator libraries, so it runs against a device that stays shut down.
+      - name: Test shared protocol vectors on iOS Simulator
         if: github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')
         run: |
+          sdk_version="$(xcrun --sdk iphonesimulator --show-sdk-version)"
           device_id="$(xcrun simctl list devices available -j | python3 -c '
           import json, re, sys
-          devices = json.load(sys.stdin)["devices"]
-          found = [
-              (tuple(map(int, re.findall(r"\d+", runtime.rsplit(".", 1)[-1]))), device["udid"])
-              for runtime, entries in devices.items() if ".iOS-" in runtime
-              for device in entries if device["isAvailable"] and device["name"].startswith("iPhone")
-          ]
-          print(max(found, key=lambda item: item[0])[1] if found else "")')"
+          sdk = tuple(map(int, sys.argv[1].split(".")))[:2]
+          found = []
+          for runtime, devices in json.load(sys.stdin)["devices"].items():
+              if ".iOS-" not in runtime: continue
+              version = tuple(map(int, re.findall(r"\d+", runtime.rsplit(".", 1)[-1])))
+              found += [(version[:2] == sdk, version, device["udid"]) for device in devices
+                        if device["isAvailable"] and device["name"].startswith("iPhone")]
+          print(max(found)[2] if found else "")' "$sdk_version")"
           if [[ -z "$device_id" ]]; then
             echo "No available iPhone Simulator device was found."
             exit 1
           fi
-          xcrun simctl list devices | grep "$device_id"
-          time xcrun simctl bootstatus "$device_id" -b
-          echo "SIMULATOR_ID=$device_id" >> "$GITHUB_ENV"
-
-      - name: Test shared protocol vectors on iOS Simulator
-        if: github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')
-        run: |
-          xcodebuild test-without-building -project ios/PocketMic.xcodeproj -scheme PocketMic \
-            -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" -parallel-testing-enabled NO \
-            -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
-
+          xctest="$(xcrun --sdk iphonesimulator --show-sdk-platform-path)/Developer/Library/Xcode/Agents/xctest"
+          bundle="$PWD/build/DerivedData/Build/Products/Debug-iphonesimulator/PocketMicTests.xctest"
+          xcrun simctl spawn --standalone "$device_id" "$xctest" "$bundle" 2>&1 | tee build/ios-tests.log
+          # Fail if the bundle loaded but ran nothing.
+          grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' build/ios-tests.log
       - name: Verify simulator app localization bundle
         if: github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')
         run: python3 localization/verify_apple_bundle.py --platform ios build/DerivedData/Build/Products/Debug-iphonesimulator/PocketMic.app

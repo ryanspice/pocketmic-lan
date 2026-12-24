@@ -1,7 +1,6 @@
 import CryptoKit
 import Foundation
 import XCTest
-@testable import PocketMic
 
 final class PocketMicProtocolVectorTests: XCTestCase {
     private struct Vectors: Decodable {
