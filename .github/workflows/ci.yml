@@ -98,7 +98,21 @@ jobs:
         working-directory: windows-receiver
         run: dotnet build --no-restore -c Release
 
+      # The key covers the source hash, the build flags (this file) and the image's compiler.
+      - name: Describe the Opus build
+        id: opus
+        shell: pwsh
+        run: '"image=$env:ImageOS-$env:ImageVersion" >> $env:GITHUB_OUTPUT'
+
+      - name: Cache Opus library
+        id: opus-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/opus-1.5.2-dll
+          key: opus-1.5.2-x64-${{ steps.opus.outputs.image }}-${{ hashFiles('.github/workflows/ci.yml') }}
+
       - name: Build pinned Opus 1.5.2 x64 shared library
+        if: steps.opus-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $version = '1.5.2'
@@ -119,6 +133,15 @@ jobs:
           if (-not $opusDll -or $opusDll.Length -lt 100000) {
             throw 'The pinned Opus build did not produce a valid x64 opus.dll.'
           }
+          $cache = Join-Path $env:RUNNER_TEMP "opus-$version-dll"
+          New-Item -ItemType Directory -Path $cache -Force | Out-Null
+          Copy-Item -LiteralPath $opusDll.FullName -Destination $cache
+
+      - name: Select Opus library
+        shell: pwsh
+        run: |
+          $opusDll = Get-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'opus-1.5.2-dll/opus.dll') -ErrorAction Stop
+          if ($opusDll.Length -lt 100000) { throw 'The cached Opus library is incomplete.' }
           "POCKETMIC_OPUS_DLL=$($opusDll.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Build Windows tests and stage Opus library
