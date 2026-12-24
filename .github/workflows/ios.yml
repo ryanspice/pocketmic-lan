@@ -63,6 +63,7 @@ jobs:
       - name: Test shared protocol vectors on iOS Simulator
         if: github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')
         run: |
+          set -o pipefail
           sdk_version="$(xcrun --sdk iphonesimulator --show-sdk-version)"
           device_id="$(xcrun simctl list devices available -j | python3 -c '
           import json, re, sys
@@ -83,6 +84,7 @@ jobs:
           xcrun simctl spawn --standalone "$device_id" "$xctest" "$bundle" 2>&1 | tee build/ios-tests.log
           # Fail if the bundle loaded but ran nothing.
           grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' build/ios-tests.log
+
       - name: Verify simulator app localization bundle
         if: github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')
         run: python3 localization/verify_apple_bundle.py --platform ios build/DerivedData/Build/Products/Debug-iphonesimulator/PocketMic.app
