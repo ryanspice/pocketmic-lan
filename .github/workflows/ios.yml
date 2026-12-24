@@ -25,6 +25,28 @@ jobs:
           python3 localization/validate_apple_catalog.py
           python3 -m unittest discover -s localization -p 'test_verify_apple_bundle.py'
 
+      # The runner lists several iOS runtimes. Use the newest one, which matches the
+      # selected Xcode, and let it boot while the app builds.
+      - name: Start booting an iPhone Simulator
+        if: github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')
+        run: |
+          device_id="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          found = [
+              (tuple(map(int, re.findall(r"\d+", runtime.rsplit(".", 1)[-1]))), device["udid"])
+              for runtime, entries in devices.items() if ".iOS-" in runtime
+              for device in entries if device["isAvailable"] and device["name"].startswith("iPhone")
+          ]
+          print(max(found, key=lambda item: item[0])[1] if found else "")')"
+          if [[ -z "$device_id" ]]; then
+            echo "No available iPhone Simulator device was found."
+            exit 1
+          fi
+          xcrun simctl list devices | grep "$device_id"
+          xcrun simctl boot "$device_id"
+          echo "SIMULATOR_ID=$device_id" >> "$GITHUB_ENV"
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -61,13 +83,9 @@ jobs:
       - name: Test shared protocol vectors on iOS Simulator
         if: github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/')
         run: |
-          device_id="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; data=json.load(sys.stdin); print(next((device["udid"] for devices in data["devices"].values() for device in devices if device["isAvailable"] and device["name"].startswith("iPhone")), ""))')"
-          if [[ -z "$device_id" ]]; then
-            echo "No available iPhone Simulator device was found."
-            exit 1
-          fi
+          xcrun simctl bootstatus "$SIMULATOR_ID"
           xcodebuild test -project ios/PocketMic.xcodeproj -scheme PocketMic \
-            -destination "platform=iOS Simulator,id=${device_id}" \
+            -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" -parallel-testing-enabled NO \
             -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
 
       - name: Verify simulator app localization bundle
