@@ -37,6 +37,7 @@ data class StreamingSnapshot(
     /** Codec actually used for this run after optional native-library initialization. */
     val activeCodec: AudioCodec? = null,
     val codecNotice: String? = null,
+    val micSilenced: Boolean = false,
     val level: Float = 0f,
     val packetsSent: Long = 0L,
     /** Local socket failures, counted separately from queue drops and receiver-side loss. */

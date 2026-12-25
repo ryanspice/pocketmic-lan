@@ -589,7 +589,11 @@ private fun StatusCard(
     val label = when (snapshot.status) {
         StreamStatus.IDLE -> stringResource(R.string.status_ready)
         StreamStatus.CONNECTING -> stringResource(R.string.status_connecting)
-        StreamStatus.STREAMING -> stringResource(if (linkAlive) R.string.status_live_confirmed else R.string.status_sending_waiting)
+        StreamStatus.STREAMING -> stringResource(when {
+            snapshot.micSilenced -> R.string.status_mic_silenced
+            linkAlive -> R.string.status_live_confirmed
+            else -> R.string.status_sending_waiting
+        })
         StreamStatus.RECONNECTING -> {
             val seconds = ((nowMillis - snapshot.reconnectingSinceMillis) / 1000).toInt()
             if (seconds > 0) stringResource(R.string.status_reconnecting_seconds, seconds)
@@ -599,7 +603,7 @@ private fun StatusCard(
     }
     val statusColor = when {
         snapshot.status == StreamStatus.ERROR -> Danger
-        snapshot.status == StreamStatus.STREAMING && linkAlive -> Accent
+        snapshot.status == StreamStatus.STREAMING && linkAlive && !snapshot.micSilenced -> Accent
         snapshot.status == StreamStatus.STREAMING -> Caution
         snapshot.status == StreamStatus.RECONNECTING -> Caution
         else -> TextMuted

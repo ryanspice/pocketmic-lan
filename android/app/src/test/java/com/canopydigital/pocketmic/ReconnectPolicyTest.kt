@@ -17,6 +17,16 @@ import org.junit.Test
 class ReconnectPolicyTest {
     private val started = 1_000_000L
 
+    @Test fun disconnectIncludesStartupGraceAndLossDetection() {
+        for (progress in listOf(0L, started + 50_000L)) {
+            val anchor = maxOf(started, progress)
+            fun at(elapsed: Long) = ReconnectPolicy.evaluateDelivery(
+                false, anchor + elapsed, started, progress, anchor + 5_000, anchor + elapsed)
+            assertEquals(LinkAction.CONTINUE, at(29_999))
+            assertEquals(LinkAction.GIVE_UP, at(30_000))
+        }
+    }
+
     @Test fun healthyControlWithoutPacketProgressStallsDelivery() {
         assertEquals(LinkAction.ENTER_RECONNECTING, ReconnectPolicy.evaluateDelivery(
             true, started + 8_000, started, started + 5_000, 0))

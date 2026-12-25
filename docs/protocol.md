@@ -160,8 +160,8 @@ big endian.
 Mac feedback is triggered only by authenticated, supported PCM packets that pass its
 session/sequence acceptance checks, at most once per 500 ms. Wrong keys, tampered or malformed
 datagrams, unsupported Opus, duplicate/older sequences and replayed prior sessions cannot
-trigger a reply. When accepted audio stops, STATS stops; Android's existing 2-second liveness
-timeout, 5-second initial grace and 60-second reconnect deadline remain in force. Feedback is
+trigger a reply. When accepted audio stops, STATS stops; Android retains the 2-second liveness
+timeout and 5-second initial grace. Android disconnects 30 seconds after the last confirmed audio progress, or after 30 seconds from stream start if delivery was never confirmed. Feedback is
 submitted only on a ready return connection, with at most one send outstanding; it does not
 build a heartbeat backlog while the route is unavailable. Stop/restart invalidates pending
 callbacks and clears reception/session state.
