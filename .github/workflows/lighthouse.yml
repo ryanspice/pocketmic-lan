@@ -3,8 +3,14 @@ name: Lighthouse
 on:
   push:
     branches: [main, master]
+    paths:
+      - 'dev/v3/**'
+      - '.github/workflows/lighthouse.yml'
   pull_request:
     branches: [main, master]
+    paths:
+      - 'dev/v3/**'
+      - '.github/workflows/lighthouse.yml'
 
 # A newer push to a pull request replaces its older run. Other runs always finish.
 concurrency:

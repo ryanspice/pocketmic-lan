@@ -1,0 +1,46 @@
+name: Website
+
+# Always runs, so a change the native workflows skip is still validated.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its older run. Other runs always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web:
+    name: Web — validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate homepage and shared JavaScript syntax
+        run: |
+          node --check dev/v3/assets/marketing-home.js
+          node --check dev/v3/assets/subsite.js
+          node --check dev/v3/assets/site-locale.js
+
+      - name: Validate canonical marketing site, routes, hooks, and release metadata
+        run: |
+          node --test scripts/site-release-contract.test.mjs
+          node scripts/validate-site-release.mjs
+
+      - name: Upload canonical marketing-site preview
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pocketmic-website-preview
+          path: dev/v3/
+          retention-days: 30
