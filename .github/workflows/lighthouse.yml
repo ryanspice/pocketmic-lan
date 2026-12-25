@@ -2,9 +2,14 @@ name: Lighthouse
 
 on:
   push:
-    branches: [main, master, 'codex/**']
+    branches: [main, master]
   pull_request:
     branches: [main, master]
+
+# A newer push to a pull request replaces its older run. Other runs always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lighthouse:
