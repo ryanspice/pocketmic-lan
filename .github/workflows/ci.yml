@@ -1,10 +1,25 @@
 name: CI
 
 on:
+  # The website and docs are not inputs to these builds. Tags always run.
   push:
     branches: [main, master]
+    paths-ignore:
+      - 'dev/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'scripts/site-release-contract*'
+      - 'scripts/validate-site-release.mjs'
+      - 'scripts/site_download_qr*'
   pull_request:
     branches: [main, master]
+    paths-ignore:
+      - 'dev/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'scripts/site-release-contract*'
+      - 'scripts/validate-site-release.mjs'
+      - 'scripts/site_download_qr*'
 
 permissions:
   contents: read
@@ -184,33 +199,4 @@ jobs:
         with:
           name: pocketmic-receiver-win-x64
           path: windows-receiver/bin/Release/net8.0-windows/PocketMicReceiver-win-x64.zip
-          retention-days: 30
-
-  web:
-    name: Web — validate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Validate homepage and shared JavaScript syntax
-        run: |
-          node --check dev/v3/assets/marketing-home.js
-          node --check dev/v3/assets/subsite.js
-          node --check dev/v3/assets/site-locale.js
-
-      - name: Validate canonical marketing site, routes, hooks, and release metadata
-        run: |
-          node --test scripts/site-release-contract.test.mjs
-          node scripts/validate-site-release.mjs
-
-      - name: Upload canonical marketing-site preview
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pocketmic-website-preview
-          path: dev/v3/
           retention-days: 30
