@@ -41,10 +41,11 @@ targets:
     platform: iOS
     sources:
       - path: Tests/PocketMicTests
+      # Compiled in rather than hosted by the app, so the tests run without
+      # booting a Simulator.
+      - path: Sources/PocketMic/AudioStreamer.swift
       - path: ../tests/fixtures/vectors.json
         buildPhase: resources
-    dependencies:
-      - target: PocketMic
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
